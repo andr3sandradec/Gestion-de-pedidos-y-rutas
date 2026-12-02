@@ -456,7 +456,7 @@ function renderizarTabla() {
       : '';
 
     return `
-      <tr class="${entregado ? 'table-secondary opacity-75' : ''}">
+      <tr class="${entregado ? 'fila-entregada' : ''}">
         <td>
           ${p.orden_ruta ? `<span class="badge bg-dark rounded-pill">#${p.orden_ruta}</span>` : '<span class="text-muted">-</span>'}
         </td>
