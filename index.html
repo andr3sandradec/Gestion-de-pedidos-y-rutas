@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de Pedidos y Rutas - Cali</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { background-color: #f4f6f9; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .card-stat { border: none; border-radius: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+    .card-panel { border: none; border-radius: 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.07); }
+    #mapaCali { height: 430px; width: 100%; border-radius: 12px; z-index: 1; }
+    .badge-pagado { background-color: #ffc107; color: #111; }
+    .badge-pendiente { background-color: #dc3545; color: #fff; }
+    .nav-pills .nav-link.active { background-color: #212529; }
+    #facturaPreview {
+      background: #ffffff;
+      border: 2px dashed #212529;
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 360px;
+      margin: 0 auto;
+      color: #212529;
+    }
+    .factura-logo {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+      border-radius: 50%;
+      margin-bottom: 8px;
+    }
+    .pin-numero {
+      border: 2px solid #111;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .leyenda-punto {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid #333;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark mb-3 shadow-sm">
+  <div class="container-fluid px-3">
+    <span class="navbar-brand fw-bold d-flex align-items-center gap-2">
+      <img src="logo.png" alt="Logo" width="34" height="34" class="rounded-circle bg-light" onerror="this.style.display='none'">
+      Control de Pedidos y Rutas (Cali)
+    </span>
+    <div class="d-flex align-items-center gap-2">
+      <input type="date" id="filtroFecha" class="form-control form-control-sm" title="Filtrar por fecha">
+      <button class="btn btn-outline-light btn-sm" id="btnVerTodasFechas">Todas</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid px-3 pb-5">
+
+  <!-- TARJETAS DE RESUMEN -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card card-stat p-3 bg-white">
+        <small class="text-muted fw-semibold">Personas que compraron</small>
+        <h3 class="fw-bold mb-0 mt-1" id="statClientes">0</h3>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-stat p-3 bg-white">
+        <small class="text-muted fw-semibold">Total Hamburguesas</small>
+        <h3 class="fw-bold mb-0 mt-1 text-warning" id="statHamburguesas">0</h3>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-stat p-3 bg-white">
+        <small class="text-muted fw-semibold">Ya Pagado</small>
+        <h3 class="fw-bold mb-0 mt-1 text-success" id="statPagado">$0</h3>
+        <small class="text-muted" id="statPagadoCount">0 pedidos</small>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-stat p-3 bg-white">
+        <small class="text-muted fw-semibold">Falta por Pagar</small>
+        <h3 class="fw-bold mb-0 mt-1 text-danger" id="statPendiente">$0</h3>
+        <small class="text-muted" id="statPendienteCount">0 pedidos</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- FORMULARIO DE PEDIDO (SIN APARTADO DE PAGO) -->
+    <div class="col-12 col-lg-4">
+      <div class="card card-panel p-3 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0" id="tituloFormulario">Nuevo Pedido</h5>
+          <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btnCancelarEdicion">Cancelar</button>
+        </div>
+
+        <form id="formPedido">
+          <input type="hidden" id="pedidoId">
+          <div class="mb-2">
+            <label class="form-label fw-semibold mb-1">Nombre del cliente *</label>
+            <input type="text" id="clienteNombre" class="form-control" placeholder="Ej: Pedrito Pérez" required>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold mb-1">WhatsApp / Tel</label>
+              <input type="text" id="telefono" class="form-control" placeholder="310 123 4567">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold mb-1">Barrio (Cali) *</label>
+              <input type="text" id="barrio" class="form-control" placeholder="Se llena al tocar mapa" required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold mb-1">Dirección exacta *</label>
+            <div class="input-group">
+              <input type="text" id="direccion" class="form-control" placeholder="Toca el mapa o escríbela" required>
+              <button type="button" class="btn btn-outline-primary" id="btnBuscarDir" title="Ubicar en el mapa">Buscar</button>
+            </div>
+            <small class="text-muted" id="estadoUbicacion">Haz clic en el mapa para detectar barrio y dirección automáticamente.</small>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small text-muted mb-0">Latitud</label>
+              <input type="text" id="latitud" class="form-control form-control-sm" placeholder="Automático">
+            </div>
+            <div class="col-6">
+              <label class="form-label small text-muted mb-0">Longitud</label>
+              <input type="text" id="longitud" class="form-control form-control-sm" placeholder="Automático">
+            </div>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label class="form-label fw-semibold mb-1">Cantidad *</label>
+              <input type="number" id="cantidad" class="form-control" value="1" min="1" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label fw-semibold mb-1">Precio c/u</label>
+              <input type="number" id="precioUnitario" class="form-control" value="25000" min="0" step="500" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label fw-semibold mb-1">Total</label>
+              <input type="text" id="totalPreview" class="form-control fw-bold bg-light" value="$25.000" readonly>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold mb-1">Observaciones / Anotaciones</label>
+            <textarea id="observaciones" class="form-control" rows="2" placeholder="Ej: Sin cebolla, salsa aparte, dejar en portería..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-dark w-100 fw-bold py-2" id="btnGuardar">Guardar Pedido</button>
+          <small class="text-muted d-block text-center mt-2">El pago y el comprobante se registran abajo en la lista.</small>
+        </form>
+      </div>
+    </div>
+
+    <!-- MAPA Y OPTIMIZADOR DE RUTA -->
+    <div class="col-12 col-lg-8">
+      <div class="card card-panel p-3 bg-white mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div>
+            <h5 class="fw-bold mb-0">Mapa de Entregas (Cali)</h5>
+            <small class="text-muted">
+              <span class="leyenda-punto" style="background:#ffc107;"></span>Pagado
+              <span class="leyenda-punto ms-2" style="background:#dc3545;"></span>Sin pagar
+              <span class="leyenda-punto ms-2" style="background:#0d6efd;"></span>Cocina
+              <span class="ms-2" id="infoCocina"></span>
+            </small>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-secondary btn-sm" id="btnFijarCocina">Fijar Cocina</button>
+            <button class="btn btn-warning btn-sm fw-bold" id="btnOptimizarRuta">Optimizar Ruta Más Corta</button>
+            <div id="contenedorBotonesMaps" class="d-inline-flex gap-1"></div>
+          </div>
+        </div>
+        <div id="mapaCali"></div>
+        <div id="resumenRuta" class="alert alert-info py-2 px-3 mt-2 mb-0 d-none small"></div>
+      </div>
+
+      <!-- TABLA DE PEDIDOS -->
+      <div class="card card-panel p-3 bg-white">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="fw-bold mb-0">Lista de Pedidos y Pagos</h5>
+          <ul class="nav nav-pills nav-sm" id="filtrosPago">
+            <li class="nav-item"><button class="nav-link active py-1 px-3" data-filtro="todos">Todos</button></li>
+            <li class="nav-item"><button class="nav-link py-1 px-3" data-filtro="pagados">Ya pagaron</button></li>
+            <li class="nav-item"><button class="nav-link py-1 px-3" data-filtro="pendientes">Faltan por pagar</button></li>
+          </ul>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Ruta</th>
+                <th>Cliente y Ubicación</th>
+                <th>Pedido</th>
+                <th>Pago y Comprobante</th>
+                <th>Observaciones</th>
+                <th class="text-end">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaPedidos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MINIFACTURA -->
+<div class="modal fade" id="modalFactura" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Minifactura del Pedido</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body bg-light">
+        <div id="facturaPreview">
+          <div class="text-center">
+            <img src="logo.png" alt="Logo" class="factura-logo" onerror="this.style.display='none'">
+            <h5 class="fw-bold mb-0">THE BEST BURGER</h5>
+            <small class="text-muted">Cali, Valle del Cauca</small>
+          </div>
+          <hr>
+          <div class="small">
+            <div class="d-flex justify-content-between"><span><strong>Pedido #:</strong></span><span id="facId"></span></div>
+            <div class="d-flex justify-content-between"><span><strong>Fecha:</strong></span><span id="facFecha"></span></div>
+            <div class="d-flex justify-content-between"><span><strong>Cliente:</strong></span><span id="facCliente"></span></div>
+            <div class="d-flex justify-content-between"><span><strong>Barrio:</strong></span><span id="facBarrio"></span></div>
+            <div class="mt-1"><strong>Dirección:</strong> <span id="facDireccion"></span></div>
+          </div>
+          <hr>
+          <div class="d-flex justify-content-between align-items-center">
+            <span id="facDetalle" class="fw-semibold"></span>
+            <span id="facTotal" class="fw-bold fs-5"></span>
+          </div>
+          <div id="facObsBox" class="mt-2 p-2 bg-light rounded small">
+            <strong>Nota:</strong> <span id="facObs"></span>
+          </div>
+          <hr>
+          <div class="text-center">
+            <span id="facEstadoBadge" class="badge fs-6 px-3 py-2"></span>
+            <div class="small text-muted mt-1" id="facMetodo"></div>
+            <div class="small mt-2 fw-semibold">¡Gracias por tu compra!</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-success fw-bold" id="btnDescargarFactura">Descargar Imagen (WhatsApp)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REGISTRAR PAGO + FOTO -->
+<div class="modal fade" id="modalPagoRapido" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold">Registrar Pago y Comprobante</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pagoRapidoId">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">¿Cómo pagó el cliente?</label>
+          <select id="pagoRapidoMetodo" class="form-select">
+            <option value="Nequi">Nequi</option>
+            <option value="Daviplata">Daviplata</option>
+            <option value="Bancolombia">Bancolombia</option>
+            <option value="Efectivo">Efectivo</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label fw-semibold">Foto del comprobante (opcional)</label>
+          <input type="file" id="pagoRapidoFoto" class="form-control" accept="image/*">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-success w-100 fw-bold" id="btnConfirmarPagoRapido">Confirmar Pago</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VER / SUBIR COMPROBANTE -->
+<div class="modal fade" id="modalComprobante" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold">Comprobante de Pago — Pedido #<span id="compPedidoId"></span></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center">
+        <input type="hidden" id="compIdHidden">
+        <div id="compImgContainer" class="mb-3">
+          <img id="compImg" src="" alt="Comprobante" class="img-fluid rounded border" style="max-height: 360px;">
+        </div>
+        <p id="compSinFoto" class="text-muted d-none">Este pedido aún no tiene foto de comprobante.</p>
+        <div class="text-start border-top pt-3">
+          <label class="form-label small fw-semibold">Subir o cambiar foto del comprobante:</label>
+          <div class="input-group input-group-sm">
+            <input type="file" id="compArchivoNuevo" class="form-control" accept="image/*">
+            <button class="btn btn-primary" id="btnSubirCompNuevo">Guardar Foto</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
