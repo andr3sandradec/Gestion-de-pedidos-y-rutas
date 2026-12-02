@@ -1,0 +1,17 @@
+{
+    "cocina": {
+        "id": 1,
+        "cocina_lat": "3.44812048",
+        "cocina_lng": "-76.56439452"
+    },
+    "jornadas": [
+        {
+            "id": 1,
+            "fecha": "2026-12-04",
+            "horario": "6:30 PM - 8:30 PM",
+            "actividad": "Hamburguesas",
+            "creado_en": "2026-12-02 00:48:02"
+        }
+    ],
+    "pedidos": []
+}
