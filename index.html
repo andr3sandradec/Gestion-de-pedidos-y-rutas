@@ -10,10 +10,11 @@
     body { background-color: #f4f6f9; font-family: 'Segoe UI', system-ui, sans-serif; }
     .card-stat { border: none; border-radius: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
     .card-panel { border: none; border-radius: 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.07); }
-    #mapaCali { height: 430px; width: 100%; border-radius: 12px; z-index: 1; }
+    #mapaCali { height: 460px; width: 100%; border-radius: 12px; z-index: 1; }
     .badge-pagado { background-color: #ffc107; color: #111; }
     .badge-pendiente { background-color: #dc3545; color: #fff; }
     .nav-pills .nav-link.active { background-color: #212529; }
+    .modo-cocina-activo #mapaCali { cursor: crosshair !important; outline: 4px solid #0d6efd; }
     #facturaPreview {
       background: #ffffff;
       border: 2px dashed #212529;
@@ -40,6 +41,20 @@
       justify-content: center;
       font-weight: bold;
       font-size: 13px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    }
+    .pin-cocina {
+      background: #0d6efd;
+      color: #fff;
+      border: 3px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
     }
     .leyenda-punto {
       display: inline-block;
@@ -55,19 +70,29 @@
 <body>
 
 <nav class="navbar navbar-dark bg-dark mb-3 shadow-sm">
-  <div class="container-fluid px-3">
-    <span class="navbar-brand fw-bold d-flex align-items-center gap-2">
+  <div class="container-fluid px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="navbar-brand fw-bold d-flex align-items-center gap-2 mb-0">
       <img src="logo.png" alt="Logo" width="34" height="34" class="rounded-circle bg-light" onerror="this.style.display='none'">
       Control de Pedidos y Rutas (Cali)
     </span>
-    <div class="d-flex align-items-center gap-2">
-      <input type="date" id="filtroFecha" class="form-control form-control-sm" title="Filtrar por fecha">
-      <button class="btn btn-outline-light btn-sm" id="btnVerTodasFechas">Todas</button>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <select id="selectorJornada" class="form-select form-select-sm" style="min-width: 260px;"></select>
+      <button type="button" class="btn btn-warning btn-sm fw-bold" id="btnNuevaJornada">+ Nueva Jornada</button>
+      <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btnBorrarJornada" title="Eliminar jornada seleccionada">Borrar Día</button>
     </div>
   </div>
 </nav>
 
 <div class="container-fluid px-3 pb-5">
+
+  <!-- BANNER DE ERRORES O AVISOS -->
+  <div id="alertaSistema" class="alert alert-danger py-2 px-3 mb-3 d-none"></div>
+
+  <!-- BANNER DE JORNADA ACTIVA -->
+  <div id="bannerJornada" class="alert alert-dark py-2 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center">
+    <span id="textoJornadaActiva" class="fw-semibold">Cargando jornadas...</span>
+    <small class="text-muted">Crea jornadas arriba para separar días y productos (ej: Viernes Hamburguesas / Sábado Postres)</small>
+  </div>
 
   <!-- TARJETAS DE RESUMEN -->
   <div class="row g-3 mb-4">
@@ -79,7 +104,7 @@
     </div>
     <div class="col-6 col-md-3">
       <div class="card card-stat p-3 bg-white">
-        <small class="text-muted fw-semibold">Total Hamburguesas</small>
+        <small class="text-muted fw-semibold">Total Unidades</small>
         <h3 class="fw-bold mb-0 mt-1 text-warning" id="statHamburguesas">0</h3>
       </div>
     </div>
@@ -100,9 +125,9 @@
   </div>
 
   <div class="row g-4">
-    <!-- FORMULARIO DE PEDIDO (SIN APARTADO DE PAGO) -->
+    <!-- FORMULARIO DE PEDIDO -->
     <div class="col-12 col-lg-4">
-      <div class="card card-panel p-3 bg-white">
+      <div class="card card-panel p-3 bg-white" id="panelFormulario">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="fw-bold mb-0" id="tituloFormulario">Nuevo Pedido</h5>
           <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btnCancelarEdicion">Cancelar</button>
@@ -121,16 +146,16 @@
             </div>
             <div class="col-6">
               <label class="form-label fw-semibold mb-1">Barrio (Cali) *</label>
-              <input type="text" id="barrio" class="form-control" placeholder="Se llena al tocar mapa" required>
+              <input type="text" id="barrio" class="form-control" placeholder="Ej: San Luis" required>
             </div>
           </div>
           <div class="mb-2">
             <label class="form-label fw-semibold mb-1">Dirección exacta *</label>
             <div class="input-group">
-              <input type="text" id="direccion" class="form-control" placeholder="Toca el mapa o escríbela" required>
-              <button type="button" class="btn btn-outline-primary" id="btnBuscarDir" title="Ubicar en el mapa">Buscar</button>
+              <input type="text" id="direccion" class="form-control" placeholder="Ej: Carrera 1a 12#70-34" required>
+              <button type="button" class="btn btn-outline-primary" id="btnBuscarDir">Buscar</button>
             </div>
-            <small class="text-muted" id="estadoUbicacion">Haz clic en el mapa para detectar barrio y dirección automáticamente.</small>
+            <small class="text-muted" id="estadoUbicacion">Haz clic en el mapa o escribe la dirección y dale Buscar.</small>
           </div>
           <div class="row g-2 mb-2">
             <div class="col-6">
@@ -164,29 +189,31 @@
           </div>
 
           <button type="submit" class="btn btn-dark w-100 fw-bold py-2" id="btnGuardar">Guardar Pedido</button>
-          <small class="text-muted d-block text-center mt-2">El pago y el comprobante se registran abajo en la lista.</small>
         </form>
       </div>
     </div>
 
     <!-- MAPA Y OPTIMIZADOR DE RUTA -->
     <div class="col-12 col-lg-8">
-      <div class="card card-panel p-3 bg-white mb-4">
+      <div class="card card-panel p-3 bg-white mb-4" id="contenedorMapa">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <div>
             <h5 class="fw-bold mb-0">Mapa de Entregas (Cali)</h5>
             <small class="text-muted">
               <span class="leyenda-punto" style="background:#ffc107;"></span>Pagado
               <span class="leyenda-punto ms-2" style="background:#dc3545;"></span>Sin pagar
-              <span class="leyenda-punto ms-2" style="background:#0d6efd;"></span>Cocina
-              <span class="ms-2" id="infoCocina"></span>
+              <span class="leyenda-punto ms-2" style="background:#0d6efd;"></span>Cocina (arrastrable)
+              <span class="ms-2 fw-semibold text-primary" id="infoCocina"></span>
             </small>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-outline-secondary btn-sm" id="btnFijarCocina">Fijar Cocina</button>
-            <button class="btn btn-warning btn-sm fw-bold" id="btnOptimizarRuta">Optimizar Ruta Más Corta</button>
+            <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnFijarCocina">Mover Cocina</button>
+            <button type="button" class="btn btn-warning btn-sm fw-bold" id="btnOptimizarRuta">Optimizar Ruta Más Corta</button>
             <div id="contenedorBotonesMaps" class="d-inline-flex gap-1"></div>
           </div>
+        </div>
+        <div id="avisoCocina" class="alert alert-primary py-1 px-3 mb-2 d-none small">
+          <strong>Modo Mover Cocina activo:</strong> Haz clic en cualquier punto del mapa donde está tu cocina (o arrastra el ícono azul 🏠).
         </div>
         <div id="mapaCali"></div>
         <div id="resumenRuta" class="alert alert-info py-2 px-3 mt-2 mb-0 d-none small"></div>
@@ -197,9 +224,9 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <h5 class="fw-bold mb-0">Lista de Pedidos y Pagos</h5>
           <ul class="nav nav-pills nav-sm" id="filtrosPago">
-            <li class="nav-item"><button class="nav-link active py-1 px-3" data-filtro="todos">Todos</button></li>
-            <li class="nav-item"><button class="nav-link py-1 px-3" data-filtro="pagados">Ya pagaron</button></li>
-            <li class="nav-item"><button class="nav-link py-1 px-3" data-filtro="pendientes">Faltan por pagar</button></li>
+            <li class="nav-item"><button type="button" class="nav-link active py-1 px-3" data-filtro="todos">Todos</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3" data-filtro="pagados">Ya pagaron</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3" data-filtro="pendientes">Faltan por pagar</button></li>
           </ul>
         </div>
 
@@ -223,13 +250,43 @@
   </div>
 </div>
 
+<!-- MODAL NUEVA JORNADA -->
+<div class="modal fade" id="modalJornada" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Crear Nueva Jornada / Día</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Fecha del reparto *</label>
+          <input type="date" id="jorFecha" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Horario *</label>
+          <input type="text" id="jorHorario" class="form-control" placeholder="Ej: 6:30 PM - 8:30 PM" value="6:30 PM - 8:30 PM" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label fw-semibold">¿Qué se va a realizar / vender? *</label>
+          <input type="text" id="jorActividad" class="form-control" placeholder="Ej: Hamburguesas Angus, Postres de Maracuyá..." required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-dark fw-bold" id="btnGuardarJornada">Crear Jornada</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL MINIFACTURA -->
-<div class="modal fade" id="modalFactura" tabindex="-1">
+<div class="modal fade" id="modalFactura" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title fw-bold">Minifactura del Pedido</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body bg-light">
         <div id="facturaPreview">
@@ -271,12 +328,12 @@
 </div>
 
 <!-- MODAL REGISTRAR PAGO + FOTO -->
-<div class="modal fade" id="modalPagoRapido" tabindex="-1">
+<div class="modal fade" id="modalPagoRapido" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
         <h6 class="modal-title fw-bold">Registrar Pago y Comprobante</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="pagoRapidoId">
@@ -302,12 +359,12 @@
 </div>
 
 <!-- MODAL VER / SUBIR COMPROBANTE -->
-<div class="modal fade" id="modalComprobante" tabindex="-1">
+<div class="modal fade" id="modalComprobante" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
         <h6 class="modal-title fw-bold">Comprobante de Pago — Pedido #<span id="compPedidoId"></span></h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body text-center">
         <input type="hidden" id="compIdHidden">
@@ -319,7 +376,7 @@
           <label class="form-label small fw-semibold">Subir o cambiar foto del comprobante:</label>
           <div class="input-group input-group-sm">
             <input type="file" id="compArchivoNuevo" class="form-control" accept="image/*">
-            <button class="btn btn-primary" id="btnSubirCompNuevo">Guardar Foto</button>
+            <button type="button" class="btn btn-primary" id="btnSubirCompNuevo">Guardar Foto</button>
           </div>
         </div>
       </div>
@@ -330,6 +387,6 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=20261201"></script>
 </body>
 </html>
