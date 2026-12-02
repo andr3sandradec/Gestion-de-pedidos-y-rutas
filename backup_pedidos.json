@@ -13,5 +13,69 @@
             "creado_en": "2026-12-02 00:48:02"
         }
     ],
-    "pedidos": []
+    "pedidos": [
+        {
+            "id": 1,
+            "cliente_nombre": "Samuel Soto",
+            "telefono": "312 8593769",
+            "barrio": "El Refugio",
+            "direccion": "Calle 4 48",
+            "latitud": "3.40001300",
+            "longitud": "-76.54720800",
+            "cantidad": 4,
+            "precio_unitario": "25000.00",
+            "total": "100000.00",
+            "pagado": 0,
+            "metodo_pago": "Pendiente",
+            "observaciones": "Sin cebolla, todas las salsas.",
+            "comprobante": null,
+            "entregado": 0,
+            "orden_ruta": 2,
+            "jornada_id": 1,
+            "fecha_pedido": "2026-12-04",
+            "creado_en": "2026-12-02 00:51:04"
+        },
+        {
+            "id": 2,
+            "cliente_nombre": "Santiago Jaramillo",
+            "telefono": "302 2230936",
+            "barrio": "San Luis",
+            "direccion": "Calle 73A 1C1 18",
+            "latitud": "3.47853300",
+            "longitud": "-76.48362200",
+            "cantidad": 1,
+            "precio_unitario": "25000.00",
+            "total": "25000.00",
+            "pagado": 0,
+            "metodo_pago": "Pendiente",
+            "observaciones": "",
+            "comprobante": null,
+            "entregado": 0,
+            "orden_ruta": 3,
+            "jornada_id": 1,
+            "fecha_pedido": "2026-12-04",
+            "creado_en": "2026-12-02 00:51:56"
+        },
+        {
+            "id": 3,
+            "cliente_nombre": "Aurora Santamaria",
+            "telefono": "",
+            "barrio": "Sector Bosque Municipal",
+            "direccion": "Avenida 2 Oeste",
+            "latitud": "3.44799000",
+            "longitud": "-76.56440500",
+            "cantidad": 2,
+            "precio_unitario": "25000.00",
+            "total": "50000.00",
+            "pagado": 0,
+            "metodo_pago": "Pendiente",
+            "observaciones": "",
+            "comprobante": null,
+            "entregado": 0,
+            "orden_ruta": 1,
+            "jornada_id": 1,
+            "fecha_pedido": "2026-12-04",
+            "creado_en": "2026-12-02 00:52:22"
+        }
+    ]
 }
