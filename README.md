@@ -37,11 +37,11 @@ Funcionalidades principales:**
 C:\xampp\htdocs\pedidos_burger\
 - api.php          # Backend en PHP (endpoints REST para pedidos, pagos, fotos y rutas)
 - app.js           # Lógica del frontend, mapa, optimizador OSRM y minifacturas
-─ database.sql     # Script SQL para crear la base de datos y tablas
-─ db.php           # Conexión PDO a MySQL
-─ index.html       # Interfaz principal (Bootstrap 5 + Leaflet + html2canvas)
-─ logo.png         # Logo de la marca (aparece en la barra superior y minifactura)
-─ uploads/         # Carpeta creada automáticamente para las fotos de comprobantes
+- database.sql     # Script SQL para crear la base de datos y tablas
+- db.php           # Conexión PDO a MySQL
+- index.html       # Interfaz principal (Bootstrap 5 + Leaflet + html2canvas)
+- logo.png         # Logo de la marca (aparece en la barra superior y minifactura)
+- uploads/         # Carpeta creada automáticamente para las fotos de comprobantes
 
 
 **Requisitos previos:**
