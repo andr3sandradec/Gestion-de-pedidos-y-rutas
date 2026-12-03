@@ -596,9 +596,9 @@ function renderizarTabla() {
           <div class="btn-group btn-group-sm flex-wrap">
             ${wazeLink}
             <button type="button" class="btn btn-outline-success" onclick="abrirFactura(${p.id})">Factura</button>
-            <button type="button" class="btn btn-outline-secondary" onclick="toggleEntregado(${p.id}, ${entregado ? 0 : 1})">
-              ${entregado ? '✓ Entregado' : 'Entregar'}
-            </button>
+            <button type="button" class="btn ${entregado ? 'btn-success' : 'btn-outline-secondary'}" onclick="toggleEntregado(${p.id}, ${entregado ? 0 : 1})">
+  ${entregado ? '✓ Entregado' : 'Entregar'}
+</button>
             <button type="button" class="btn btn-outline-primary" onclick="editarPedido(${p.id})">Editar</button>
             <button type="button" class="btn btn-outline-danger" onclick="eliminarPedido(${p.id})">X</button>
           </div>
