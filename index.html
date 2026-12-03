@@ -16,6 +16,20 @@
     .fila-entregada {background-color: #9fddc1 !important;}
     .nav-pills .nav-link.active { background-color: #212529; }
     .modo-cocina-activo #mapaCali { cursor: crosshair !important; outline: 4px solid #0d6efd; }
+    .modo-fin-activo #mapaCali { cursor: crosshair !important; outline: 4px solid #6f42c1; }
+    .pin-fin {
+      background: #6f42c1;
+      color: #fff;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    }
     #facturaPreview {
       background: #ffffff;
       border: 2px dashed #212529;
@@ -79,6 +93,7 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
       <select id="selectorJornada" class="form-select form-select-sm" style="min-width: 260px;"></select>
       <button type="button" class="btn btn-warning btn-sm fw-bold" id="btnNuevaJornada">+ Nueva Jornada</button>
+      <button type="button" class="btn btn-info btn-sm fw-bold text-dark" id="btnAbrirEstadisticas">📊 Estadísticas y Finanzas</button>
       <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btnBorrarJornada" title="Eliminar jornada seleccionada">Borrar Día</button>
     </div>
   </div>
@@ -204,17 +219,27 @@
               <span class="leyenda-punto" style="background:#ffc107;"></span>Pagado
               <span class="leyenda-punto ms-2" style="background:#dc3545;"></span>Sin pagar
               <span class="leyenda-punto ms-2" style="background:#0d6efd;"></span>Cocina (arrastrable)
+              <span class="leyenda-punto ms-2" style="background:#6f42c1;"></span>Fin de ruta
               <span class="ms-2 fw-semibold text-primary" id="infoCocina"></span>
             </small>
           </div>
           <div class="d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnFijarCocina">Mover Cocina</button>
+            <select id="selectModoFin" class="form-select form-select-sm" style="width:auto;" title="Dónde finaliza el recorrido">
+              <option value="cocina">Fin: Volver a Cocina 🏠</option>
+              <option value="personalizado">Fin: Otro punto del mapa 🏁</option>
+              <option value="ninguno">Fin: Último cliente</option>
+            </select>
+            <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold d-none" id="btnFijarFin" style="border-color:#6f42c1;color:#6f42c1;">Mover Punto Final</button>
             <button type="button" class="btn btn-warning btn-sm fw-bold" id="btnOptimizarRuta">Optimizar Ruta Más Corta</button>
             <div id="contenedorBotonesMaps" class="d-inline-flex gap-1"></div>
           </div>
         </div>
         <div id="avisoCocina" class="alert alert-primary py-1 px-3 mb-2 d-none small">
           <strong>Modo Mover Cocina activo:</strong> Haz clic en cualquier punto del mapa donde está tu cocina (o arrastra el ícono azul 🏠).
+        </div>
+        <div id="avisoFin" class="alert py-1 px-3 mb-2 d-none small" style="background:#f3e8ff;border-color:#d8b4fe;color:#4c1d95;">
+          <strong>Modo Mover Punto Final activo:</strong> Haz clic en el punto del mapa donde deseas finalizar la ruta (o arrastra el ícono morado 🏁).
         </div>
         <div id="mapaCali"></div>
         <div id="resumenRuta" class="alert alert-info py-2 px-3 mt-2 mb-0 d-none small"></div>
@@ -342,6 +367,7 @@
           <label class="form-label fw-semibold">¿Cómo pagó el cliente?</label>
           <select id="pagoRapidoMetodo" class="form-select">
             <option value="Nequi">Nequi</option>
+            <option value="Nu">Nu</option>
             <option value="Daviplata">Daviplata</option>
             <option value="Bancolombia">Bancolombia</option>
             <option value="Efectivo">Efectivo</option>
@@ -385,9 +411,233 @@
   </div>
 </div>
 
+<!-- MODAL ESTADÍSTICAS, COSTOS, GASTOS FIJOS, RETAIL, HISTOGRAMA SEMANAL Y EXCEL -->
+<div class="modal fade" id="modalEstadisticas" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title fw-bold">📊 Estadísticas, Costos, Retail e Histograma Semanal</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body bg-light">
+
+        <!-- BARRA SUPERIOR DE FILTROS Y EXCEL -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <label class="form-label mb-0 fw-semibold small">Alcance:</label>
+            <select id="estAlcance" class="form-select form-select-sm" style="width:auto;">
+              <option value="todas">Todas las jornadas (Histórico completo)</option>
+              <option value="actual">Solo jornada seleccionada</option>
+            </select>
+            <label class="form-label mb-0 fw-semibold small ms-2">Histograma:</label>
+            <select id="estTipoGrafico" class="form-select form-select-sm" style="width:auto;">
+              <option value="semana">Ventas por semana</option>
+              <option value="fecha">Ventas por día / fecha</option>
+              <option value="barrio">Pedidos por barrio (Top 10)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-success btn-sm fw-bold" id="btnExportarExcel">📥 Descargar Excel (.xlsx)</button>
+        </div>
+
+        <!-- KPIs PRINCIPALES -->
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card p-2 text-center border-0 shadow-sm h-100">
+              <small class="text-muted">Hamburguesas Vendidas</small>
+              <div class="fs-5 fw-bold text-primary" id="estUnidades">0</div>
+              <small class="text-muted" id="estClientes">0 clientes / 0 ped.</small>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card p-2 text-center border-0 shadow-sm h-100">
+              <small class="text-muted">Ingresos Reales</small>
+              <div class="fs-5 fw-bold text-success" id="estIngresos">$0</div>
+              <small class="text-muted" id="estPrecioPromReal">Prom: $0/u</small>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card p-2 text-center border-0 shadow-sm h-100">
+              <small class="text-muted">Costo Variable / u</small>
+              <div class="fs-5 fw-bold text-warning" id="estCostoVarUnit">$0</div>
+              <small class="text-muted">Insumos + Empaque</small>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card p-2 text-center border-0 shadow-sm h-100">
+              <small class="text-muted">Costo Total / u</small>
+              <div class="fs-5 fw-bold text-danger" id="estCostoTotalUnit">$0</div>
+              <small class="text-muted" id="estGastoFijoUnit">Fijos: $0/u</small>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card p-2 text-center border-0 shadow-sm h-100">
+              <small class="text-muted">Costos Totales</small>
+              <div class="fs-5 fw-bold text-dark" id="estCostosTotales">$0</div>
+              <small class="text-muted" id="estDesgloseCostos">Var + Fijos</small>
+            </div>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <div class="card p-2 text-center border-0 shadow-sm h-100" style="background:#e8f5e9;">
+              <small class="text-success fw-semibold">Utilidad Neta Real</small>
+              <div class="fs-5 fw-bold text-success" id="estGananciaReal">$0</div>
+              <small class="fw-semibold text-success" id="estMargenReal">Retail real: 0%</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- SIMULADOR DE PRECIO DE VENTA Y RETAIL AUTOMÁTICO + GASTOS FIJOS -->
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm p-3 h-100">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h6 class="fw-bold mb-0">💰 Precio de Venta y Retail (Ajuste Automático)</h6>
+                <span class="badge bg-secondary" id="badgeEstadoFinanzas">Guardado</span>
+              </div>
+              <div class="row g-2 align-items-end">
+                <div class="col-6 col-sm-4">
+                  <label class="form-label small fw-semibold mb-1">Precio de venta ($)</label>
+                  <input type="number" id="finPrecioVenta" class="form-control form-control-sm fw-bold" min="0" step="500" value="25000">
+                </div>
+                <div class="col-6 col-sm-4">
+                  <label class="form-label small fw-semibold mb-1">Retail / Margen (%)</label>
+                  <div class="input-group input-group-sm">
+                    <input type="number" id="finRetailPct" class="form-control fw-bold text-primary" min="0" max="95" step="0.5" value="40">
+                    <span class="input-group-text">%</span>
+                  </div>
+                </div>
+                <div class="col-12 col-sm-4 d-grid">
+                  <button type="button" class="btn btn-dark btn-sm fw-bold" id="btnGuardarYAplicarPrecio">Guardar y Aplicar Precio</button>
+                </div>
+              </div>
+              <div class="row g-2 mt-2 small">
+                <div class="col-4">
+                  <div class="p-2 rounded bg-light border text-center">
+                    <div class="text-muted">Ganancia / unidad</div>
+                    <div class="fw-bold text-success fs-6" id="simGananciaUnit">$0</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="p-2 rounded bg-light border text-center">
+                    <div class="text-muted">Markup sobre costo</div>
+                    <div class="fw-bold text-dark fs-6" id="simMarkupPct">0%</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="p-2 rounded bg-light border text-center">
+                    <div class="text-muted">Utilidad proyectada*</div>
+                    <div class="fw-bold text-primary fs-6" id="simUtilidadProy">$0</div>
+                  </div>
+                </div>
+              </div>
+              <small class="text-muted mt-2 d-block">
+                *Cambia el <strong>Retail (%)</strong> para calcular el precio de venta automáticamente, o cambia el <strong>Precio de venta ($)</strong> para ver el retail resultante. Al darle <strong>Guardar y Aplicar Precio</strong>, el formulario de nuevos pedidos usará ese precio por defecto.
+              </small>
+            </div>
+          </div>
+
+          <!-- GASTOS FIJOS -->
+          <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">⚡ Gastos Fijos del Período</h6>
+                <span class="fw-bold text-danger small" id="finTotalGastosFijos">Total: $0</span>
+              </div>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small mb-1">💧 Agua ($)</label>
+                  <input type="number" id="finAgua" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1">💡 Luz ($)</label>
+                  <input type="number" id="finLuz" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1">🔥 Gas ($)</label>
+                  <input type="number" id="finGas" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1">🧾 Otros fijos ($)</label>
+                  <input type="number" id="finOtros" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
+                </div>
+              </div>
+              <small class="text-muted mt-2 d-block">
+                Se prorratean entre el total de hamburguesas vendidas para calcular el costo real por unidad y la utilidad neta.
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTOGRAMA SEMANAL + INGREDIENTES Y EMPAQUES -->
+        <div class="row g-3">
+          <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm p-3 h-100">
+              <h6 class="fw-bold mb-2" id="tituloHistograma">Histograma de Ventas por Semana</h6>
+              <div style="position:relative; height:310px;">
+                <canvas id="canvasHistograma"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">🍔 Ingredientes y Empaques (Costo / u)</h6>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="btnPlantillaIngredientes" title="Cargar costos de ejemplo">Plantilla</button>
+              </div>
+              <form id="formIngrediente" class="row g-1 mb-2">
+                <div class="col-4">
+                  <select id="ingCategoria" class="form-select form-select-sm">
+                    <option value="ingrediente">Ingrediente</option>
+                    <option value="empaque">Empaque</option>
+                  </select>
+                </div>
+                <div class="col-4">
+                  <input type="text" class="form-control form-control-sm" id="ingNombre" placeholder="Ej: Carne, Caja..." required>
+                </div>
+                <div class="col-3">
+                  <input type="number" class="form-control form-control-sm" id="ingCosto" placeholder="$ c/u" min="0" step="50" required>
+                </div>
+                <div class="col-1 d-grid">
+                  <button type="submit" class="btn btn-primary btn-sm fw-bold px-1">+</button>
+                </div>
+              </form>
+              <div class="table-responsive" style="max-height:245px; overflow-y:auto;">
+                <table class="table table-sm table-striped align-middle mb-0 small">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Tipo</th>
+                      <th>Concepto</th>
+                      <th class="text-end">Costo / u</th>
+                      <th class="text-end"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyIngredientes"></tbody>
+                  <tfoot class="table-light fw-bold">
+                    <tr>
+                      <td colspan="2">Ingredientes: <span id="tfootSubIng">$0</span> | Empaques: <span id="tfootSubEmp">$0</span></td>
+                      <td class="text-end" id="tfootCostoUnit">$0</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script src="app.js?v=20261201"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="app.js?v=20261203v2"></script>
 </body>
 </html>

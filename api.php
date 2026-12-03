@@ -15,9 +15,17 @@ function parseCoord($val) {
 
 function guardarBackupJSON($pdo, $ruta) {
     $backup = [
-        'cocina'   => $pdo->query("SELECT * FROM config_mapa WHERE id = 1")->fetch() ?: ['id' => 1, 'cocina_lat' => 3.4516, 'cocina_lng' => -76.5320],
-        'jornadas' => $pdo->query("SELECT * FROM jornadas ORDER BY id ASC")->fetchAll(),
-        'pedidos'  => $pdo->query("SELECT * FROM pedidos ORDER BY id ASC")->fetchAll(),
+        'cocina'       => $pdo->query("SELECT * FROM config_mapa WHERE id = 1")->fetch() ?: [
+            'id' => 1, 'cocina_lat' => 3.4516, 'cocina_lng' => -76.5320,
+            'modo_fin' => 'cocina', 'fin_lat' => null, 'fin_lng' => null
+        ],
+        'finanzas'     => $pdo->query("SELECT * FROM config_finanzas WHERE id = 1")->fetch() ?: [
+            'id' => 1, 'precio_venta_base' => 25000, 'retail_objetivo' => 40,
+            'gasto_agua' => 0, 'gasto_luz' => 0, 'gasto_gas' => 0, 'gasto_otros' => 0
+        ],
+        'ingredientes' => $pdo->query("SELECT * FROM costos_ingredientes ORDER BY id ASC")->fetchAll(),
+        'jornadas'     => $pdo->query("SELECT * FROM jornadas ORDER BY id ASC")->fetchAll(),
+        'pedidos'      => $pdo->query("SELECT * FROM pedidos ORDER BY id ASC")->fetchAll(),
     ];
     file_put_contents($ruta, json_encode($backup, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
 }
@@ -34,20 +42,76 @@ function restaurarDesdeJSON($pdo, $ruta, $forzar = false) {
     $esNuevo = isset($raw['pedidos']) && is_array($raw['pedidos']);
     $listaPedidos = $esNuevo ? $raw['pedidos'] : $raw;
     $listaJornadas = ($esNuevo && isset($raw['jornadas']) && is_array($raw['jornadas'])) ? $raw['jornadas'] : [];
+    $listaIngredientes = ($esNuevo && isset($raw['ingredientes']) && is_array($raw['ingredientes'])) ? $raw['ingredientes'] : [];
     $cocinaData = ($esNuevo && isset($raw['cocina']) && is_array($raw['cocina'])) ? $raw['cocina'] : null;
+    $finanzasData = ($esNuevo && isset($raw['finanzas']) && is_array($raw['finanzas'])) ? $raw['finanzas'] : null;
 
     $pdo->beginTransaction();
     if ($forzar) {
         $pdo->exec("DELETE FROM pedidos");
         $pdo->exec("DELETE FROM jornadas");
+        $pdo->exec("DELETE FROM costos_ingredientes");
     }
 
     if ($cocinaData && isset($cocinaData['cocina_lat'], $cocinaData['cocina_lng'])) {
+        $modoFin = in_array($cocinaData['modo_fin'] ?? 'cocina', ['ninguno', 'cocina', 'personalizado'], true)
+            ? ($cocinaData['modo_fin'] ?? 'cocina')
+            : 'cocina';
         $stmtC = $pdo->prepare("
-            INSERT INTO config_mapa (id, cocina_lat, cocina_lng) VALUES (1, ?, ?)
-            ON DUPLICATE KEY UPDATE cocina_lat = VALUES(cocina_lat), cocina_lng = VALUES(cocina_lng)
+            INSERT INTO config_mapa (id, cocina_lat, cocina_lng, modo_fin, fin_lat, fin_lng)
+            VALUES (1, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                cocina_lat = VALUES(cocina_lat),
+                cocina_lng = VALUES(cocina_lng),
+                modo_fin   = VALUES(modo_fin),
+                fin_lat    = VALUES(fin_lat),
+                fin_lng    = VALUES(fin_lng)
         ");
-        $stmtC->execute([(float)$cocinaData['cocina_lat'], (float)$cocinaData['cocina_lng']]);
+        $stmtC->execute([
+            (float)$cocinaData['cocina_lat'],
+            (float)$cocinaData['cocina_lng'],
+            $modoFin,
+            parseCoord($cocinaData['fin_lat'] ?? null),
+            parseCoord($cocinaData['fin_lng'] ?? null)
+        ]);
+    }
+
+    if ($finanzasData) {
+        $stmtF = $pdo->prepare("
+            INSERT INTO config_finanzas (id, precio_venta_base, retail_objetivo, gasto_agua, gasto_luz, gasto_gas, gasto_otros)
+            VALUES (1, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                precio_venta_base = VALUES(precio_venta_base),
+                retail_objetivo   = VALUES(retail_objetivo),
+                gasto_agua        = VALUES(gasto_agua),
+                gasto_luz         = VALUES(gasto_luz),
+                gasto_gas         = VALUES(gasto_gas),
+                gasto_otros       = VALUES(gasto_otros)
+        ");
+        $stmtF->execute([
+            max(0, (float)($finanzasData['precio_venta_base'] ?? 25000)),
+            max(0, min(95, (float)($finanzasData['retail_objetivo'] ?? 40))),
+            max(0, (float)($finanzasData['gasto_agua'] ?? 0)),
+            max(0, (float)($finanzasData['gasto_luz'] ?? 0)),
+            max(0, (float)($finanzasData['gasto_gas'] ?? 0)),
+            max(0, (float)($finanzasData['gasto_otros'] ?? 0))
+        ]);
+    }
+
+    if (count($listaIngredientes) > 0) {
+        $stmtI = $pdo->prepare("INSERT IGNORE INTO costos_ingredientes (id, categoria, nombre, costo_unitario, creado_en) VALUES (?, ?, ?, ?, ?)");
+        foreach ($listaIngredientes as $ing) {
+            $cat = in_array($ing['categoria'] ?? 'ingrediente', ['ingrediente', 'empaque'], true)
+                ? ($ing['categoria'] ?? 'ingrediente')
+                : 'ingrediente';
+            $stmtI->execute([
+                (int)$ing['id'],
+                $cat,
+                $ing['nombre'] ?? 'Insumo',
+                max(0, (float)($ing['costo_unitario'] ?? 0)),
+                $ing['creado_en'] ?? date('Y-m-d H:i:s')
+            ]);
+        }
     }
 
     if (count($listaJornadas) > 0) {
@@ -116,14 +180,17 @@ try {
 
         case 'get_cocina':
             restaurarDesdeJSON($pdo, $archivoBackup, false);
-            $stmt = $pdo->query("SELECT cocina_lat AS lat, cocina_lng AS lng FROM config_mapa WHERE id = 1");
+            $stmt = $pdo->query("SELECT cocina_lat AS lat, cocina_lng AS lng, modo_fin, fin_lat, fin_lng FROM config_mapa WHERE id = 1");
             $row = $stmt->fetch();
             if (!$row) {
-                $row = ['lat' => 3.4516, 'lng' => -76.5320];
+                $row = ['lat' => 3.4516, 'lng' => -76.5320, 'modo_fin' => 'cocina', 'fin_lat' => null, 'fin_lng' => null];
             }
             echo json_encode(['ok' => true, 'data' => [
-                'lat' => (float)$row['lat'],
-                'lng' => (float)$row['lng']
+                'lat'      => (float)$row['lat'],
+                'lng'      => (float)$row['lng'],
+                'modo_fin' => $row['modo_fin'] ?? 'cocina',
+                'fin_lat'  => $row['fin_lat'] !== null ? (float)$row['fin_lat'] : null,
+                'fin_lng'  => $row['fin_lng'] !== null ? (float)$row['fin_lng'] : null
             ]]);
             break;
 
@@ -140,6 +207,110 @@ try {
             $stmt->execute([$lat, $lng]);
             guardarBackupJSON($pdo, $archivoBackup);
             echo json_encode(['ok' => true, 'data' => ['lat' => $lat, 'lng' => $lng]]);
+            break;
+
+        case 'save_fin':
+            $modoFin = in_array($input['modo_fin'] ?? 'cocina', ['ninguno', 'cocina', 'personalizado'], true)
+                ? $input['modo_fin']
+                : 'cocina';
+            $finLat = parseCoord($input['fin_lat'] ?? null);
+            $finLng = parseCoord($input['fin_lng'] ?? null);
+            $stmt = $pdo->prepare("
+                UPDATE config_mapa
+                SET modo_fin = ?, fin_lat = ?, fin_lng = ?
+                WHERE id = 1
+            ");
+            $stmt->execute([$modoFin, $finLat, $finLng]);
+            guardarBackupJSON($pdo, $archivoBackup);
+            echo json_encode(['ok' => true, 'data' => [
+                'modo_fin' => $modoFin,
+                'fin_lat'  => $finLat,
+                'fin_lng'  => $finLng
+            ]]);
+            break;
+
+        case 'get_finanzas':
+            $stmt = $pdo->query("SELECT * FROM config_finanzas WHERE id = 1");
+            $row = $stmt->fetch();
+            if (!$row) {
+                $row = [
+                    'precio_venta_base' => 25000,
+                    'retail_objetivo'   => 40,
+                    'gasto_agua'        => 0,
+                    'gasto_luz'         => 0,
+                    'gasto_gas'         => 0,
+                    'gasto_otros'       => 0
+                ];
+            }
+            echo json_encode(['ok' => true, 'data' => [
+                'precio_venta_base' => (float)$row['precio_venta_base'],
+                'retail_objetivo'   => (float)$row['retail_objetivo'],
+                'gasto_agua'        => (float)$row['gasto_agua'],
+                'gasto_luz'         => (float)$row['gasto_luz'],
+                'gasto_gas'         => (float)$row['gasto_gas'],
+                'gasto_otros'       => (float)$row['gasto_otros']
+            ]]);
+            break;
+
+        case 'save_finanzas':
+            $precio = max(0, (float)($input['precio_venta_base'] ?? 25000));
+            $retail = max(0, min(95, (float)($input['retail_objetivo'] ?? 40)));
+            $agua   = max(0, (float)($input['gasto_agua'] ?? 0));
+            $luz    = max(0, (float)($input['gasto_luz'] ?? 0));
+            $gas    = max(0, (float)($input['gasto_gas'] ?? 0));
+            $otros  = max(0, (float)($input['gasto_otros'] ?? 0));
+
+            $stmt = $pdo->prepare("
+                INSERT INTO config_finanzas (id, precio_venta_base, retail_objetivo, gasto_agua, gasto_luz, gasto_gas, gasto_otros)
+                VALUES (1, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    precio_venta_base = VALUES(precio_venta_base),
+                    retail_objetivo   = VALUES(retail_objetivo),
+                    gasto_agua        = VALUES(gasto_agua),
+                    gasto_luz         = VALUES(gasto_luz),
+                    gasto_gas         = VALUES(gasto_gas),
+                    gasto_otros       = VALUES(gasto_otros)
+            ");
+            $stmt->execute([$precio, $retail, $agua, $luz, $gas, $otros]);
+            guardarBackupJSON($pdo, $archivoBackup);
+            echo json_encode(['ok' => true]);
+            break;
+
+        case 'list_ingredientes':
+            $stmt = $pdo->query("SELECT * FROM costos_ingredientes ORDER BY categoria ASC, id ASC");
+            echo json_encode(['ok' => true, 'data' => $stmt->fetchAll()]);
+            break;
+
+        case 'save_ingrediente':
+            $id = (int)($input['id'] ?? 0);
+            $categoria = in_array($input['categoria'] ?? 'ingrediente', ['ingrediente', 'empaque'], true)
+                ? $input['categoria']
+                : 'ingrediente';
+            $nombre = trim($input['nombre'] ?? '');
+            $costo = max(0, (float)($input['costo_unitario'] ?? 0));
+            if ($nombre === '') {
+                throw new Exception('Debes escribir el nombre del ingrediente o empaque.');
+            }
+            if ($id > 0) {
+                $stmt = $pdo->prepare("UPDATE costos_ingredientes SET categoria = ?, nombre = ?, costo_unitario = ? WHERE id = ?");
+                $stmt->execute([$categoria, $nombre, $costo, $id]);
+            } else {
+                $stmt = $pdo->prepare("INSERT INTO costos_ingredientes (categoria, nombre, costo_unitario) VALUES (?, ?, ?)");
+                $stmt->execute([$categoria, $nombre, $costo]);
+                $id = (int)$pdo->lastInsertId();
+            }
+            guardarBackupJSON($pdo, $archivoBackup);
+            echo json_encode(['ok' => true, 'id' => $id]);
+            break;
+
+        case 'delete_ingrediente':
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new Exception('ID de insumo inválido.');
+            }
+            $pdo->prepare("DELETE FROM costos_ingredientes WHERE id = ?")->execute([$id]);
+            guardarBackupJSON($pdo, $archivoBackup);
+            echo json_encode(['ok' => true]);
             break;
 
         case 'list_jornadas':

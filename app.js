@@ -79,9 +79,22 @@ let marcadorTemporal = null;
 let circuloMargen = null;
 let marcadorCocina = null;
 let lineaRuta = null;
+let modoFin = 'cocina';
+let finPoint = null;
+let modoFijarFin = false;
+let marcadorFin = null;
+let finanzas = {
+  precio_venta_base: 25000,
+  retail_objetivo: 40,
+  gasto_agua: 0,
+  gasto_luz: 0,
+  gasto_gas: 0,
+  gasto_otros: 0
+};
 
 // ================= COCINA EN MYSQL (ARRASTRABLE + BOTÓN) =================
 function setModoCocina(activo) {
+  if (activo && modoFijarFin) setModoFin(false);
   modoFijarCocina = activo;
   const btn = document.getElementById('btnFijarCocina');
   const aviso = document.getElementById('avisoCocina');
@@ -98,13 +111,102 @@ async function cargarCocina() {
     const json = await apiRequest('get_cocina');
     if (json.data) {
       cocina = { lat: parseFloat(json.data.lat), lng: parseFloat(json.data.lng) };
+      modoFin = json.data.modo_fin || 'cocina';
+      if (json.data.fin_lat !== null && json.data.fin_lng !== null && json.data.fin_lat !== undefined) {
+        finPoint = { lat: parseFloat(json.data.fin_lat), lng: parseFloat(json.data.fin_lng) };
+      } else {
+        finPoint = null;
+      }
+      const selFin = document.getElementById('selectModoFin');
+      if (selFin) selFin.value = modoFin;
+      actualizarUIModoFin();
     }
   } catch (e) {
     mostrarErrorSistema('Error al cargar cocina: ' + e.message);
   }
   dibujarCocina();
+  dibujarFin();
   mapa.setView([cocina.lat, cocina.lng], 14);
 }
+
+function actualizarUIModoFin() {
+  const btn = document.getElementById('btnFijarFin');
+  if (!btn) return;
+  btn.classList.toggle('d-none', modoFin !== 'personalizado');
+  if (modoFin !== 'personalizado') setModoFin(false);
+}
+
+function setModoFin(activo) {
+  if (activo && modoFijarCocina) setModoCocina(false);
+  modoFijarFin = activo;
+  const btn = document.getElementById('btnFijarFin');
+  const aviso = document.getElementById('avisoFin');
+  const cont = document.getElementById('contenedorMapa');
+  if (!btn || !aviso || !cont) return;
+  btn.textContent = activo ? 'Cancelar Punto Final' : 'Mover Punto Final';
+  aviso.classList.toggle('d-none', !activo);
+  cont.classList.toggle('modo-fin-activo', activo);
+}
+
+async function guardarFinEnBD(nuevoModo, lat = null, lng = null) {
+  try {
+    await apiRequest('save_fin', 'POST', { modo_fin: nuevoModo, fin_lat: lat, fin_lng: lng });
+    modoFin = nuevoModo;
+    if (lat !== null && lng !== null) {
+      finPoint = { lat, lng };
+    }
+    actualizarUIModoFin();
+    dibujarFin();
+    if (marcadorFin && nuevoModo === 'personalizado') {
+      marcadorFin.bindPopup('<strong>🏁 Punto final guardado aquí</strong><br><small>Puedes arrastrar este ícono cuando quieras.</small>').openPopup();
+    }
+  } catch (e) {
+    alert('No se pudo guardar el punto final: ' + e.message);
+  }
+}
+
+function dibujarFin() {
+  if (marcadorFin) {
+    mapa.removeLayer(marcadorFin);
+    marcadorFin = null;
+  }
+  if (modoFin !== 'personalizado' || !finPoint) return;
+
+  const iconoFin = L.divIcon({
+    className: '',
+    html: '<div class="pin-fin" title="Arrastra para mover el punto final">🏁</div>',
+    iconSize: [34, 34],
+    iconAnchor: [17, 17]
+  });
+
+  marcadorFin = L.marker([finPoint.lat, finPoint.lng], {
+    icon: iconoFin,
+    draggable: true,
+    zIndexOffset: 950
+  })
+    .addTo(mapa)
+    .bindPopup('<strong>Punto de Finalización</strong><br><small>Arrastra este ícono morado para mover el destino final.</small>');
+
+  marcadorFin.on('dragend', async (ev) => {
+    const pos = ev.target.getLatLng();
+    await guardarFinEnBD('personalizado', pos.lat, pos.lng);
+  });
+}
+
+document.getElementById('selectModoFin').addEventListener('change', async (e) => {
+  const nuevoModo = e.target.value;
+  if (nuevoModo === 'personalizado' && !finPoint) {
+    finPoint = { lat: cocina.lat + 0.005, lng: cocina.lng + 0.005 };
+    await guardarFinEnBD('personalizado', finPoint.lat, finPoint.lng);
+    setModoFin(true);
+  } else {
+    await guardarFinEnBD(nuevoModo, finPoint ? finPoint.lat : null, finPoint ? finPoint.lng : null);
+  }
+});
+
+document.getElementById('btnFijarFin').addEventListener('click', () => {
+  setModoFin(!modoFijarFin);
+});
 
 async function guardarCocinaEnBD(lat, lng) {
   try {
@@ -217,6 +319,11 @@ mapa.on('click', async (e) => {
   if (modoFijarCocina) {
     await guardarCocinaEnBD(lat, lng);
     setModoCocina(false);
+    return;
+  }
+  if (modoFijarFin) {
+    await guardarFinEnBD('personalizado', lat, lng);
+    setModoFin(false);
     return;
   }
   detectarDireccionExacta(lat, lng);
@@ -618,7 +725,7 @@ window.editarPedido = function(id) {
 function limpiarFormulario() {
   document.getElementById('formPedido').reset();
   document.getElementById('pedidoId').value = '';
-  document.getElementById('precioUnitario').value = 25000;
+  document.getElementById('precioUnitario').value = Math.round(finanzas.precio_venta_base || 25000);
   document.getElementById('tituloFormulario').textContent = 'Nuevo Pedido';
   document.getElementById('btnGuardar').textContent = 'Guardar Pedido';
   document.getElementById('btnCancelarEdicion').classList.add('d-none');
@@ -779,11 +886,24 @@ function distanciaKm(a, b) {
   return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 
-function ordenarLocalmente(origen, puntos) {
-  const pendientes = [...puntos];
-  const ordenados = [];
-  let actual = origen;
+function calcularKmRuta(origen, lista, destinoFinal = null) {
   let km = 0;
+  let actual = origen;
+  for (const p of lista) {
+    const pt = { lat: Number(p.latitud), lng: Number(p.longitud) };
+    km += distanciaKm(actual, pt);
+    actual = pt;
+  }
+  if (destinoFinal) {
+    km += distanciaKm(actual, destinoFinal);
+  }
+  return km;
+}
+
+function ordenarLocalmente(origen, puntos, destinoFinal = null) {
+  const pendientes = [...puntos];
+  const ruta = [];
+  let actual = origen;
   while (pendientes.length) {
     let idxMin = 0, distMin = Infinity;
     pendientes.forEach((p, i) => {
@@ -791,11 +911,37 @@ function ordenarLocalmente(origen, puntos) {
       if (d < distMin) { distMin = d; idxMin = i; }
     });
     const sig = pendientes.splice(idxMin, 1)[0];
-    ordenados.push(sig);
-    km += distMin;
+    ruta.push(sig);
     actual = { lat: Number(sig.latitud), lng: Number(sig.longitud) };
   }
-  return { ordenados, km };
+
+  // Optimización 2-opt considerando el regreso / punto final
+  if (ruta.length > 2) {
+    let mejoro = true;
+    let mejorKm = calcularKmRuta(origen, ruta, destinoFinal);
+    let iter = 0;
+    while (mejoro && iter < 80) {
+      mejoro = false;
+      iter++;
+      for (let i = 0; i < ruta.length - 1; i++) {
+        for (let k = i + 1; k < ruta.length; k++) {
+          const candidata = [
+            ...ruta.slice(0, i),
+            ...ruta.slice(i, k + 1).reverse(),
+            ...ruta.slice(k + 1)
+          ];
+          const kmCand = calcularKmRuta(origen, candidata, destinoFinal);
+          if (kmCand + 0.001 < mejorKm) {
+            for (let m = 0; m < ruta.length; m++) ruta[m] = candidata[m];
+            mejorKm = kmCand;
+            mejoro = true;
+          }
+        }
+      }
+    }
+  }
+
+  return { ordenados: ruta, km: calcularKmRuta(origen, ruta, destinoFinal) };
 }
 
 document.getElementById('btnOptimizarRuta').addEventListener('click', async () => {
@@ -804,34 +950,57 @@ document.getElementById('btnOptimizarRuta').addEventListener('click', async () =
     return alert('No hay pedidos pendientes con ubicación en el mapa.');
   }
 
+  let puntoFinal = null;
+  let textoFin = 'Último cliente';
+  if (modoFin === 'cocina') {
+    puntoFinal = { lat: cocina.lat, lng: cocina.lng };
+    textoFin = 'Regreso a Cocina 🏠';
+  } else if (modoFin === 'personalizado' && finPoint) {
+    puntoFinal = { lat: finPoint.lat, lng: finPoint.lng };
+    textoFin = 'Punto Final Personalizado 🏁';
+  }
+
   let ordenados = [];
   let kmTotal = 0;
   let geometriaRuta = null;
 
   try {
-    const coords = [`${cocina.lng},${cocina.lat}`].concat(
+    let coordsArr = [`${cocina.lng},${cocina.lat}`].concat(
       elegibles.map(p => `${p.longitud},${p.latitud}`)
-    ).join(';');
-    const url = `https://router.project-osrm.org/trip/v1/driving/${coords}?source=first&roundtrip=false&geometries=geojson&overview=full`;
+    );
+    let url = '';
+    if (modoFin === 'cocina') {
+      url = `https://router.project-osrm.org/trip/v1/driving/${coordsArr.join(';')}?source=first&roundtrip=true&geometries=geojson&overview=full`;
+    } else if (modoFin === 'personalizado' && puntoFinal) {
+      coordsArr.push(`${puntoFinal.lng},${puntoFinal.lat}`);
+      url = `https://router.project-osrm.org/trip/v1/driving/${coordsArr.join(';')}?source=first&destination=last&roundtrip=false&geometries=geojson&overview=full`;
+    } else {
+      url = `https://router.project-osrm.org/trip/v1/driving/${coordsArr.join(';')}?source=first&roundtrip=false&geometries=geojson&overview=full`;
+    }
+
     const res = await fetch(url);
     const data = await res.json();
 
     if (data.code === 'Ok' && data.trips && data.trips.length) {
       kmTotal = data.trips[0].distance / 1000;
       geometriaRuta = data.trips[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      const lastIdx = (modoFin === 'personalizado' && puntoFinal) ? coordsArr.length - 1 : -1;
       const wpConIndex = data.waypoints
         .map((w, idx) => ({ idx, order: w.waypoint_index }))
-        .filter(w => w.idx > 0)
+        .filter(w => w.idx > 0 && w.idx !== lastIdx)
         .sort((a, b) => a.order - b.order);
       ordenados = wpConIndex.map(w => elegibles[w.idx - 1]);
     } else {
       throw new Error('OSRM no disponible');
     }
   } catch (e) {
-    const resLocal = ordenarLocalmente(cocina, elegibles);
+    const resLocal = ordenarLocalmente(cocina, elegibles, puntoFinal);
     ordenados = resLocal.ordenados;
     kmTotal = resLocal.km;
     geometriaRuta = [[cocina.lat, cocina.lng], ...ordenados.map(p => [Number(p.latitud), Number(p.longitud)])];
+    if (puntoFinal) {
+      geometriaRuta.push([puntoFinal.lat, puntoFinal.lng]);
+    }
   }
 
   const ordenesPayload = ordenados.map((p, i) => ({ id: p.id, orden: i + 1 }));
@@ -843,20 +1012,25 @@ document.getElementById('btnOptimizarRuta').addEventListener('click', async () =
 
   const cont = document.getElementById('contenedorBotonesMaps');
   cont.innerHTML = '';
+  const paradasMaps = ordenados.map(p => `${p.latitud},${p.longitud}`);
+  if (puntoFinal) {
+    paradasMaps.push(`${puntoFinal.lat},${puntoFinal.lng}`);
+  }
+
   const tamanoTanda = 10;
   let origenTanda = `${cocina.lat},${cocina.lng}`;
 
-  for (let i = 0; i < ordenados.length; i += tamanoTanda) {
-    const bloque = ordenados.slice(i, i + tamanoTanda);
-    const destino = `${bloque[bloque.length - 1].latitud},${bloque[bloque.length - 1].longitud}`;
-    const intermedios = bloque.slice(0, -1).map(p => `${p.latitud},${p.longitud}`).join('|');
+  for (let i = 0; i < paradasMaps.length; i += tamanoTanda) {
+    const bloque = paradasMaps.slice(i, i + tamanoTanda);
+    const destino = bloque[bloque.length - 1];
+    const intermedios = bloque.slice(0, -1).join('|');
     const gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origenTanda}&destination=${destino}${intermedios ? '&waypoints=' + encodeURIComponent(intermedios) : ''}&travelmode=driving`;
 
     const a = document.createElement('a');
     a.href = gmapsUrl;
     a.target = '_blank';
     a.className = 'btn btn-success btn-sm fw-bold';
-    a.textContent = ordenados.length > tamanoTanda
+    a.textContent = paradasMaps.length > tamanoTanda
       ? `Google Maps (Tanda ${Math.floor(i / tamanoTanda) + 1})`
       : 'Abrir en Google Maps';
     cont.appendChild(a);
@@ -865,7 +1039,7 @@ document.getElementById('btnOptimizarRuta').addEventListener('click', async () =
 
   const resumen = document.getElementById('resumenRuta');
   resumen.classList.remove('d-none');
-  resumen.innerHTML = `<strong>Ruta optimizada:</strong> ${ordenados.length} entregas ordenadas — Distancia aprox: <strong>${kmTotal.toFixed(1)} km</strong>.`;
+  resumen.innerHTML = `<strong>Ruta optimizada:</strong> ${ordenados.length} entregas ordenadas — Finaliza en: <strong>${textoFin}</strong> — Distancia total: <strong>${kmTotal.toFixed(1)} km</strong>.`;
 
   await cargarPedidos();
 });
@@ -917,3 +1091,600 @@ document.getElementById('btnDescargarFactura').addEventListener('click', async (
 // ================= INICIO =================
 cargarCocina();
 cargarJornadas('todas');
+
+// ================= ESTADÍSTICAS, COSTOS, GASTOS FIJOS, RETAIL, HISTOGRAMA SEMANAL Y EXCEL =================
+const modalEstadisticas = new bootstrap.Modal(document.getElementById('modalEstadisticas'));
+let ingredientes = [];
+let chartHistograma = null;
+let pedidosEstadisticas = [];
+let timerAutoSaveFin = null;
+
+async function cargarFinanzas() {
+  try {
+    const json = await apiRequest('get_finanzas');
+    if (json.data) {
+      finanzas = {
+        precio_venta_base: Number(json.data.precio_venta_base || 25000),
+        retail_objetivo: Number(json.data.retail_objetivo || 40),
+        gasto_agua: Number(json.data.gasto_agua || 0),
+        gasto_luz: Number(json.data.gasto_luz || 0),
+        gasto_gas: Number(json.data.gasto_gas || 0),
+        gasto_otros: Number(json.data.gasto_otros || 0)
+      };
+      if (!document.getElementById('pedidoId').value) {
+        document.getElementById('precioUnitario').value = Math.round(finanzas.precio_venta_base);
+        actualizarTotalPreview();
+      }
+      sincronizarInputsFinanzas();
+    }
+  } catch (e) {
+    mostrarErrorSistema('Error al cargar configuración financiera: ' + e.message);
+  }
+}
+
+function sincronizarInputsFinanzas() {
+  document.getElementById('finPrecioVenta').value = Math.round(finanzas.precio_venta_base || 0);
+  document.getElementById('finRetailPct').value = Number(finanzas.retail_objetivo || 0).toFixed(1);
+  document.getElementById('finAgua').value = Math.round(finanzas.gasto_agua || 0);
+  document.getElementById('finLuz').value = Math.round(finanzas.gasto_luz || 0);
+  document.getElementById('finGas').value = Math.round(finanzas.gasto_gas || 0);
+  document.getElementById('finOtros').value = Math.round(finanzas.gasto_otros || 0);
+}
+
+function setEstadoFinanzas(texto, clase = 'bg-secondary') {
+  const b = document.getElementById('badgeEstadoFinanzas');
+  if (!b) return;
+  b.textContent = texto;
+  b.className = `badge ${clase}`;
+}
+
+async function guardarFinanzasEnBD(aplicarAlFormulario = false) {
+  try {
+    setEstadoFinanzas('Guardando...', 'bg-warning text-dark');
+    await apiRequest('save_finanzas', 'POST', finanzas);
+    setEstadoFinanzas('Guardado ✓', 'bg-success');
+    if (aplicarAlFormulario && !document.getElementById('pedidoId').value) {
+      document.getElementById('precioUnitario').value = Math.round(finanzas.precio_venta_base);
+      actualizarTotalPreview();
+    }
+  } catch (e) {
+    setEstadoFinanzas('Error al guardar', 'bg-danger');
+    alert('Error al guardar finanzas: ' + e.message);
+  }
+}
+
+function programarAutoGuardadoFinanzas() {
+  setEstadoFinanzas('Cambios pendientes...', 'bg-warning text-dark');
+  if (timerAutoSaveFin) clearTimeout(timerAutoSaveFin);
+  timerAutoSaveFin = setTimeout(() => {
+    guardarFinanzasEnBD(false);
+  }, 800);
+}
+
+async function cargarIngredientes() {
+  try {
+    const json = await apiRequest('list_ingredientes');
+    ingredientes = json.data || [];
+    renderizarIngredientes();
+  } catch (e) {
+    mostrarErrorSistema('Error al cargar ingredientes: ' + e.message);
+  }
+}
+
+function getTotalesVariables() {
+  let subIng = 0, subEmp = 0;
+  ingredientes.forEach(item => {
+    const c = Number(item.costo_unitario || 0);
+    if ((item.categoria || 'ingrediente') === 'empaque') subEmp += c;
+    else subIng += c;
+  });
+  return { subIng, subEmp, totalVar: subIng + subEmp };
+}
+
+function getTotalGastosFijos() {
+  return Number(finanzas.gasto_agua || 0)
+    + Number(finanzas.gasto_luz || 0)
+    + Number(finanzas.gasto_gas || 0)
+    + Number(finanzas.gasto_otros || 0);
+}
+
+function renderizarIngredientes() {
+  const tbody = document.getElementById('tbodyIngredientes');
+  if (!tbody) return;
+  if (!ingredientes.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Sin insumos. Agrega ingredientes y empaques arriba o pulsa "Plantilla".</td></tr>';
+  } else {
+    tbody.innerHTML = ingredientes.map(ing => {
+      const esEmp = (ing.categoria || 'ingrediente') === 'empaque';
+      const badge = esEmp
+        ? '<span class="badge bg-info text-dark">Empaque</span>'
+        : '<span class="badge bg-warning text-dark">Ingred.</span>';
+      return `
+        <tr>
+          <td>${badge}</td>
+          <td>${escaparHTML(ing.nombre)}</td>
+          <td class="text-end" style="width:110px;">
+            <input type="number" class="form-control form-control-sm text-end py-0 px-1"
+              value="${Number(ing.costo_unitario || 0)}" min="0" step="50"
+              onchange="actualizarCostoIngrediente(${ing.id}, this.value)">
+          </td>
+          <td class="text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" onclick="eliminarIngrediente(${ing.id})">✕</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  const { subIng, subEmp, totalVar } = getTotalesVariables();
+  document.getElementById('tfootSubIng').textContent = formatearPesos(subIng);
+  document.getElementById('tfootSubEmp').textContent = formatearPesos(subEmp);
+  document.getElementById('tfootCostoUnit').textContent = formatearPesos(totalVar);
+  recalcularEstadisticasYFinanzas('costos');
+}
+
+window.actualizarCostoIngrediente = async function(id, nuevoValor) {
+  const ing = ingredientes.find(x => Number(x.id) === Number(id));
+  if (!ing) return;
+  const costo = Math.max(0, parseFloat(nuevoValor) || 0);
+  try {
+    await apiRequest('save_ingrediente', 'POST', {
+      id: ing.id,
+      categoria: ing.categoria || 'ingrediente',
+      nombre: ing.nombre,
+      costo_unitario: costo
+    });
+    await cargarIngredientes();
+  } catch (e) {
+    alert('Error al actualizar costo: ' + e.message);
+  }
+};
+
+window.eliminarIngrediente = async function(id) {
+  try {
+    await apiRequest('delete_ingrediente', 'POST', { id });
+    await cargarIngredientes();
+  } catch (e) {
+    alert('Error al eliminar insumo: ' + e.message);
+  }
+};
+
+document.getElementById('formIngrediente').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const categoria = document.getElementById('ingCategoria').value;
+  const nombre = document.getElementById('ingNombre').value.trim();
+  const costo = parseFloat(document.getElementById('ingCosto').value);
+  if (!nombre || isNaN(costo) || costo < 0) return;
+  try {
+    await apiRequest('save_ingrediente', 'POST', { categoria, nombre, costo_unitario: costo });
+    document.getElementById('ingNombre').value = '';
+    document.getElementById('ingCosto').value = '';
+    await cargarIngredientes();
+  } catch (err) {
+    alert('Error al guardar insumo: ' + err.message);
+  }
+});
+
+document.getElementById('btnPlantillaIngredientes').addEventListener('click', async () => {
+  const ejemplos = [
+    { categoria: 'ingrediente', nombre: 'Pan brioche', costo_unitario: 1500 },
+    { categoria: 'ingrediente', nombre: 'Carne 150g', costo_unitario: 4500 },
+    { categoria: 'ingrediente', nombre: 'Queso cheddar', costo_unitario: 1200 },
+    { categoria: 'ingrediente', nombre: 'Tocineta, vegetales y salsas', costo_unitario: 1800 },
+    { categoria: 'empaque', nombre: 'Caja / papel antigrasa', costo_unitario: 700 },
+    { categoria: 'empaque', nombre: 'Bolsa, servilletas y salsas', costo_unitario: 400 }
+  ];
+  for (const ej of ejemplos) {
+    await apiRequest('save_ingrediente', 'POST', ej);
+  }
+  await cargarIngredientes();
+});
+
+async function cargarPedidosParaEstadisticas() {
+  const alcance = document.getElementById('estAlcance').value;
+  if (alcance === 'todas') {
+    const json = await apiRequest('list', 'GET', null, '&jornada_id=todas');
+    pedidosEstadisticas = json.data || [];
+  } else {
+    pedidosEstadisticas = [...pedidos];
+  }
+  recalcularEstadisticasYFinanzas('datos');
+}
+
+function getMetricasBase() {
+  const lista = pedidosEstadisticas || [];
+  const clientesSet = new Set();
+  let totalUnidades = 0;
+  let totalIngresos = 0;
+
+  lista.forEach(p => {
+    const key = (p.telefono && p.telefono.trim()) ? p.telefono.trim() : (p.cliente_nombre || '').trim().toLowerCase();
+    if (key) clientesSet.add(key);
+    totalUnidades += Number(p.cantidad || 0);
+    totalIngresos += Number(p.total || 0);
+  });
+
+  const { subIng, subEmp, totalVar } = getTotalesVariables();
+  const totalFijos = getTotalGastosFijos();
+  const fijoPorUnidad = totalUnidades > 0 ? totalFijos / totalUnidades : totalFijos;
+  const costoTotalUnit = totalVar + fijoPorUnidad;
+  const costosTotales = (totalUnidades * totalVar) + totalFijos;
+  const gananciaReal = totalIngresos - costosTotales;
+  const margenReal = totalIngresos > 0 ? (gananciaReal / totalIngresos) * 100 : 0;
+  const precioPromReal = totalUnidades > 0 ? totalIngresos / totalUnidades : 0;
+
+  return {
+    lista,
+    clientesCount: clientesSet.size,
+    totalPedidos: lista.length,
+    totalUnidades,
+    totalIngresos,
+    subIng,
+    subEmp,
+    costoVarUnit: totalVar,
+    totalFijos,
+    fijoPorUnidad,
+    costoTotalUnit,
+    costosTotales,
+    gananciaReal,
+    margenReal,
+    precioPromReal
+  };
+}
+
+function recalcularEstadisticasYFinanzas(origenCambio = 'datos') {
+  const m = getMetricasBase();
+
+  document.getElementById('estUnidades').textContent = m.totalUnidades;
+  document.getElementById('estClientes').textContent = `${m.clientesCount} clientes / ${m.totalPedidos} ped.`;
+  document.getElementById('estIngresos').textContent = formatearPesos(m.totalIngresos);
+  document.getElementById('estPrecioPromReal').textContent = `Prom: ${formatearPesos(m.precioPromReal)}/u`;
+  document.getElementById('estCostoVarUnit').textContent = formatearPesos(m.costoVarUnit);
+  document.getElementById('estCostoTotalUnit').textContent = formatearPesos(m.costoTotalUnit);
+  document.getElementById('estGastoFijoUnit').textContent = `Fijos: ${formatearPesos(m.fijoPorUnidad)}/u`;
+  document.getElementById('estCostosTotales').textContent = formatearPesos(m.costosTotales);
+  document.getElementById('estDesgloseCostos').textContent = `Var ${formatearPesos(m.totalUnidades * m.costoVarUnit)} + Fijos ${formatearPesos(m.totalFijos)}`;
+  document.getElementById('estGananciaReal').textContent = formatearPesos(m.gananciaReal);
+  document.getElementById('estMargenReal').textContent = `Retail real: ${m.margenReal.toFixed(1)}%`;
+  document.getElementById('finTotalGastosFijos').textContent = `Total: ${formatearPesos(m.totalFijos)}`;
+
+  const inpPrecio = document.getElementById('finPrecioVenta');
+  const inpRetail = document.getElementById('finRetailPct');
+
+  if (origenCambio === 'retail') {
+    const retail = Math.max(0, Math.min(95, parseFloat(inpRetail.value) || 0));
+    finanzas.retail_objetivo = retail;
+    if (m.costoTotalUnit > 0) {
+      const precioCalc = m.costoTotalUnit / (1 - (retail / 100));
+      finanzas.precio_venta_base = Math.round(precioCalc / 100) * 100;
+      inpPrecio.value = finanzas.precio_venta_base;
+    }
+  } else if (origenCambio === 'precio' || origenCambio === 'costos' || origenCambio === 'fijos') {
+    const precio = Math.max(0, parseFloat(inpPrecio.value) || 0);
+    finanzas.precio_venta_base = precio;
+    if (precio > 0) {
+      const retailCalc = ((precio - m.costoTotalUnit) / precio) * 100;
+      finanzas.retail_objetivo = Math.max(0, Math.min(95, Number(retailCalc.toFixed(1))));
+      inpRetail.value = retailCalc.toFixed(1);
+    } else {
+      finanzas.retail_objetivo = 0;
+      inpRetail.value = '0.0';
+    }
+  } else {
+    if (finanzas.precio_venta_base > 0 && m.costoTotalUnit > 0) {
+      const retailCalc = ((finanzas.precio_venta_base - m.costoTotalUnit) / finanzas.precio_venta_base) * 100;
+      inpRetail.value = retailCalc.toFixed(1);
+    }
+  }
+
+  const precioSim = Number(finanzas.precio_venta_base || 0);
+  const ganUnitSim = precioSim - m.costoTotalUnit;
+  const markupSim = m.costoTotalUnit > 0 ? ((precioSim - m.costoTotalUnit) / m.costoTotalUnit) * 100 : 0;
+  const utilidadProy = (precioSim * m.totalUnidades) - m.costosTotales;
+
+  document.getElementById('simGananciaUnit').textContent = formatearPesos(ganUnitSim);
+  document.getElementById('simGananciaUnit').className = `fw-bold fs-6 ${ganUnitSim >= 0 ? 'text-success' : 'text-danger'}`;
+  document.getElementById('simMarkupPct').textContent = `${markupSim.toFixed(1)}%`;
+  document.getElementById('simUtilidadProy').textContent = formatearPesos(utilidadProy);
+  document.getElementById('simUtilidadProy').className = `fw-bold fs-6 ${utilidadProy >= 0 ? 'text-primary' : 'text-danger'}`;
+
+  renderizarHistograma(m.lista);
+}
+
+document.getElementById('finRetailPct').addEventListener('input', () => {
+  recalcularEstadisticasYFinanzas('retail');
+  programarAutoGuardadoFinanzas();
+});
+
+document.getElementById('finPrecioVenta').addEventListener('input', () => {
+  recalcularEstadisticasYFinanzas('precio');
+  programarAutoGuardadoFinanzas();
+});
+
+document.querySelectorAll('.input-gasto-fijo').forEach(el => {
+  el.addEventListener('input', () => {
+    finanzas.gasto_agua = Math.max(0, parseFloat(document.getElementById('finAgua').value) || 0);
+    finanzas.gasto_luz = Math.max(0, parseFloat(document.getElementById('finLuz').value) || 0);
+    finanzas.gasto_gas = Math.max(0, parseFloat(document.getElementById('finGas').value) || 0);
+    finanzas.gasto_otros = Math.max(0, parseFloat(document.getElementById('finOtros').value) || 0);
+    recalcularEstadisticasYFinanzas('fijos');
+    programarAutoGuardadoFinanzas();
+  });
+});
+
+document.getElementById('btnGuardarYAplicarPrecio').addEventListener('click', async () => {
+  finanzas.precio_venta_base = Math.max(0, parseFloat(document.getElementById('finPrecioVenta').value) || 0);
+  finanzas.retail_objetivo = Math.max(0, Math.min(95, parseFloat(document.getElementById('finRetailPct').value) || 0));
+  finanzas.gasto_agua = Math.max(0, parseFloat(document.getElementById('finAgua').value) || 0);
+  finanzas.gasto_luz = Math.max(0, parseFloat(document.getElementById('finLuz').value) || 0);
+  finanzas.gasto_gas = Math.max(0, parseFloat(document.getElementById('finGas').value) || 0);
+  finanzas.gasto_otros = Math.max(0, parseFloat(document.getElementById('finOtros').value) || 0);
+  await guardarFinanzasEnBD(true);
+});
+
+// ================= AGRUPACIÓN POR SEMANA Y HISTOGRAMA =================
+function obtenerInfoSemana(fechaISO) {
+  if (!fechaISO || !/^\d{4}-\d{2}-\d{2}$/.test(fechaISO)) {
+    return { key: '0000-S00', label: 'Sin fecha', inicio: '', fin: '' };
+  }
+  const [y, m, d] = fechaISO.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dayNum = dt.getUTCDay() || 7;
+  const lunes = new Date(dt);
+  lunes.setUTCDate(dt.getUTCDate() - (dayNum - 1));
+  const domingo = new Date(lunes);
+  domingo.setUTCDate(lunes.getUTCDate() + 6);
+
+  const jueves = new Date(dt);
+  jueves.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+  const inicioAnio = new Date(Date.UTC(jueves.getUTCFullYear(), 0, 1));
+  const semana = Math.ceil((((jueves - inicioAnio) / 86400000) + 1) / 7);
+  const anioISO = jueves.getUTCFullYear();
+  const semStr = String(semana).padStart(2, '0');
+
+  const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const fmtCorta = (f) => `${String(f.getUTCDate()).padStart(2, '0')} ${meses[f.getUTCMonth()]}`;
+  const fmtISO = (f) => f.toISOString().slice(0, 10);
+
+  return {
+    key: `${anioISO}-S${semStr}`,
+    label: `S${semStr} (${fmtCorta(lunes)} - ${fmtCorta(domingo)})`,
+    inicio: fmtISO(lunes),
+    fin: fmtISO(domingo)
+  };
+}
+
+function agruparVentasPorSemana(lista) {
+  const mapaSem = {};
+  lista.forEach(p => {
+    const info = obtenerInfoSemana(p.fecha_pedido);
+    if (!mapaSem[info.key]) {
+      mapaSem[info.key] = {
+        key: info.key,
+        label: info.label,
+        rango: info.inicio ? `${info.inicio} a ${info.fin}` : 'Sin fecha',
+        pedidos: 0,
+        unidades: 0,
+        ingresos: 0
+      };
+    }
+    mapaSem[info.key].pedidos += 1;
+    mapaSem[info.key].unidades += Number(p.cantidad || 0);
+    mapaSem[info.key].ingresos += Number(p.total || 0);
+  });
+  return Object.values(mapaSem).sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function renderizarHistograma(lista) {
+  const canvas = document.getElementById('canvasHistograma');
+  if (!canvas || typeof Chart === 'undefined') return;
+  const tipo = document.getElementById('estTipoGrafico').value;
+  const titulo = document.getElementById('tituloHistograma');
+
+  let labels = [];
+  let valores = [];
+  let metaExtra = [];
+  let labelSerie = 'Hamburguesas vendidas';
+
+  if (tipo === 'semana') {
+    titulo.textContent = 'Histograma de Ventas por Semana';
+    const semanas = agruparVentasPorSemana(lista);
+    labels = semanas.map(s => s.label);
+    valores = semanas.map(s => s.unidades);
+    metaExtra = semanas.map(s => `${s.pedidos} ped. | Ventas: ${formatearPesos(s.ingresos)}`);
+    labelSerie = 'Hamburguesas vendidas / semana';
+  } else if (tipo === 'fecha') {
+    titulo.textContent = 'Histograma de Ventas por Día / Fecha';
+    const mapaDia = {};
+    lista.forEach(p => {
+      const f = p.fecha_pedido || 'Sin fecha';
+      if (!mapaDia[f]) mapaDia[f] = { u: 0, ing: 0, ped: 0 };
+      mapaDia[f].u += Number(p.cantidad || 0);
+      mapaDia[f].ing += Number(p.total || 0);
+      mapaDia[f].ped += 1;
+    });
+    const entradas = Object.entries(mapaDia).sort((a, b) => a[0].localeCompare(b[0]));
+    labels = entradas.map(e => e[0]);
+    valores = entradas.map(e => e[1].u);
+    metaExtra = entradas.map(e => `${e[1].ped} ped. | Ventas: ${formatearPesos(e[1].ing)}`);
+    labelSerie = 'Hamburguesas vendidas / día';
+  } else {
+    titulo.textContent = 'Top 10 Barrios con Más Pedidos';
+    const mapaBarrio = {};
+    lista.forEach(p => {
+      const b = (p.barrio || 'Sin barrio').trim();
+      if (!mapaBarrio[b]) mapaBarrio[b] = { ped: 0, u: 0, ing: 0 };
+      mapaBarrio[b].ped += 1;
+      mapaBarrio[b].u += Number(p.cantidad || 0);
+      mapaBarrio[b].ing += Number(p.total || 0);
+    });
+    const entradas = Object.entries(mapaBarrio).sort((a, b) => b[1].u - a[1].u).slice(0, 10);
+    labels = entradas.map(e => e[0]);
+    valores = entradas.map(e => e[1].u);
+    metaExtra = entradas.map(e => `${e[1].ped} ped. | Ventas: ${formatearPesos(e[1].ing)}`);
+    labelSerie = 'Hamburguesas vendidas / barrio';
+  }
+
+  if (chartHistograma) chartHistograma.destroy();
+  chartHistograma = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: labelSerie,
+        data: valores,
+        backgroundColor: 'rgba(13, 110, 253, 0.78)',
+        borderColor: 'rgba(13, 110, 253, 1)',
+        borderWidth: 1,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        tooltip: {
+          callbacks: {
+            afterLabel: (ctx) => metaExtra[ctx.dataIndex] || ''
+          }
+        }
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+}
+
+document.getElementById('btnAbrirEstadisticas').addEventListener('click', async () => {
+  await cargarFinanzas();
+  await cargarIngredientes();
+  await cargarPedidosParaEstadisticas();
+  modalEstadisticas.show();
+});
+
+document.getElementById('estAlcance').addEventListener('change', cargarPedidosParaEstadisticas);
+document.getElementById('estTipoGrafico').addEventListener('change', () => renderizarHistograma(pedidosEstadisticas));
+
+// ================= EXPORTAR EXCEL (.xlsx) =================
+document.getElementById('btnExportarExcel').addEventListener('click', () => {
+  if (typeof XLSX === 'undefined') {
+    return alert('La librería de Excel aún está cargando. Intenta en un segundo.');
+  }
+  const m = getMetricasBase();
+  const semanas = agruparVentasPorSemana(m.lista);
+  const precioSim = Number(finanzas.precio_venta_base || 0);
+  const retailSim = precioSim > 0 ? ((precioSim - m.costoTotalUnit) / precioSim) * 100 : 0;
+  const utilidadProy = (precioSim * m.totalUnidades) - m.costosTotales;
+
+  const wb = XLSX.utils.book_new();
+
+  // Hoja 1: Resumen y Rentabilidad
+  const resumenRows = [
+    ['Métrica Financiera / Operativa', 'Valor'],
+    ['Fecha de exportación', new Date().toLocaleString('es-CO')],
+    ['Alcance del reporte', document.getElementById('estAlcance').value === 'todas' ? 'Todas las jornadas' : 'Jornada actual'],
+    ['Clientes únicos (Personas)', m.clientesCount],
+    ['Total de pedidos', m.totalPedidos],
+    ['Total hamburguesas vendidas', m.totalUnidades],
+    ['Ingresos reales por ventas (COP)', m.totalIngresos],
+    ['Precio promedio real vendido (COP)', Math.round(m.precioPromReal)],
+    ['', ''],
+    ['COSTOS VARIABLES Y FIJOS', ''],
+    ['Costo Ingredientes por hamburguesa (COP)', m.subIng],
+    ['Costo Empaques por hamburguesa (COP)', m.subEmp],
+    ['Total Costo Variable por hamburguesa (COP)', m.costoVarUnit],
+    ['Total Gastos Fijos del período (Agua+Luz+Gas+Otros) (COP)', m.totalFijos],
+    ['Gasto Fijo prorrateado por hamburguesa (COP)', Math.round(m.fijoPorUnidad)],
+    ['Costo Total real por hamburguesa (COP)', Math.round(m.costoTotalUnit)],
+    ['Costos Totales del período (COP)', Math.round(m.costosTotales)],
+    ['', ''],
+    ['RENTABILIDAD Y RETAIL', ''],
+    ['Utilidad Neta Real (COP)', Math.round(m.gananciaReal)],
+    ['Retail / Margen Real (%)', Number(m.margenReal.toFixed(2))],
+    ['Precio de venta configurado (COP)', Math.round(precioSim)],
+    ['Retail / Margen configurado (%)', Number(retailSim.toFixed(2))],
+    ['Ganancia unitaria con precio configurado (COP)', Math.round(precioSim - m.costoTotalUnit)],
+    ['Utilidad proyectada con precio configurado (COP)', Math.round(utilidadProy)]
+  ];
+  const wsResumen = XLSX.utils.aoa_to_sheet(resumenRows);
+  wsResumen['!cols'] = [{ wch: 52 }, { wch: 24 }];
+  XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen_Rentabilidad');
+
+  // Hoja 2: Ingredientes y Empaques
+  const ingRows = [
+    ['Categoría', 'Concepto', 'Costo Unitario (COP)'],
+    ...ingredientes.map(i => [
+      (i.categoria || 'ingrediente') === 'empaque' ? 'Empaque' : 'Ingrediente',
+      i.nombre,
+      Number(i.costo_unitario || 0)
+    ]),
+    ['', 'Subtotal Ingredientes', m.subIng],
+    ['', 'Subtotal Empaques', m.subEmp],
+    ['', 'TOTAL COSTO VARIABLE POR UNIDAD', m.costoVarUnit]
+  ];
+  const wsIng = XLSX.utils.aoa_to_sheet(ingRows);
+  wsIng['!cols'] = [{ wch: 16 }, { wch: 36 }, { wch: 22 }];
+  XLSX.utils.book_append_sheet(wb, wsIng, 'Insumos_y_Empaques');
+
+  // Hoja 3: Gastos Fijos
+  const fijosRows = [
+    ['Concepto de Gasto Fijo', 'Valor (COP)'],
+    ['Agua', Number(finanzas.gasto_agua || 0)],
+    ['Luz', Number(finanzas.gasto_luz || 0)],
+    ['Gas', Number(finanzas.gasto_gas || 0)],
+    ['Otros gastos fijos', Number(finanzas.gasto_otros || 0)],
+    ['TOTAL GASTOS FIJOS', m.totalFijos]
+  ];
+  const wsFijos = XLSX.utils.aoa_to_sheet(fijosRows);
+  wsFijos['!cols'] = [{ wch: 28 }, { wch: 20 }];
+  XLSX.utils.book_append_sheet(wb, wsFijos, 'Gastos_Fijos');
+
+  // Hoja 4: Ventas por Semana (Datos del Histograma)
+  const semRows = [
+    ['Semana ISO', 'Rango de Fechas', 'Pedidos', 'Hamburguesas Vendidas', 'Ingresos (COP)', 'Costo Variable Total (COP)', 'Margen Bruto (COP)'],
+    ...semanas.map(s => [
+      s.key,
+      s.rango,
+      s.pedidos,
+      s.unidades,
+      s.ingresos,
+      s.unidades * m.costoVarUnit,
+      s.ingresos - (s.unidades * m.costoVarUnit)
+    ])
+  ];
+  const wsSem = XLSX.utils.aoa_to_sheet(semRows);
+  wsSem['!cols'] = [{ wch: 14 }, { wch: 26 }, { wch: 12 }, { wch: 22 }, { wch: 18 }, { wch: 24 }, { wch: 20 }];
+  XLSX.utils.book_append_sheet(wb, wsSem, 'Ventas_Por_Semana');
+
+  // Hoja 5: Detalle de Pedidos
+  const pedRows = m.lista.map(p => ({
+    ID: p.id,
+    Fecha: p.fecha_pedido,
+    Semana: obtenerInfoSemana(p.fecha_pedido).key,
+    Cliente: p.cliente_nombre,
+    Telefono: p.telefono,
+    Barrio: p.barrio,
+    Direccion: p.direccion,
+    Cantidad: Number(p.cantidad || 0),
+    Precio_Unitario: Number(p.precio_unitario || 0),
+    Total: Number(p.total || 0),
+    Pagado: Number(p.pagado) === 1 ? 'Sí' : 'No',
+    Metodo_Pago: p.metodo_pago,
+    Entregado: Number(p.entregado) === 1 ? 'Sí' : 'No',
+    Observaciones: p.observaciones || ''
+  }));
+  const wsPed = XLSX.utils.json_to_sheet(pedRows);
+  wsPed['!cols'] = [
+    { wch: 8 }, { wch: 12 }, { wch: 12 }, { wch: 24 }, { wch: 16 },
+    { wch: 20 }, { wch: 26 }, { wch: 10 }, { wch: 15 }, { wch: 15 },
+    { wch: 10 }, { wch: 14 }, { wch: 12 }, { wch: 30 }
+  ];
+  XLSX.utils.book_append_sheet(wb, wsPed, 'Detalle_Pedidos');
+
+  const fechaHoy = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `Reporte_Hamburguesas_Rentabilidad_${fechaHoy}.xlsx`);
+});
+
+// Cargar precio base y finanzas al arrancar la app
+cargarFinanzas();
