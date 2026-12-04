@@ -10,16 +10,18 @@
     body { background-color: #f4f6f9; font-family: 'Segoe UI', system-ui, sans-serif; }
     .card-stat { border: none; border-radius: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
     .card-panel { border: none; border-radius: 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.07); }
-    #mapaCali { height: 460px; width: 100%; border-radius: 12px; z-index: 1; }
+    #mapaCali { height: 480px; width: 100%; border-radius: 12px; z-index: 1; }
     .badge-pagado { background-color: #ffc107; color: #111; }
+    .badge-parcial { background-color: #fd7e14; color: #fff; }
     .badge-pendiente { background-color: #dc3545; color: #fff; }
+    .badge-recogida { background-color: #6610f2; color: #fff; }
     .fila-entregada,
-.fila-entregada > td {
-  --bs-table-bg: #d1e7dd !important;
-  --bs-table-accent-bg: #d1e7dd !important;
-  --bs-table-hover-bg: #c3e0d3 !important;
-  background-color: #d1e7dd !important;
-}
+    .fila-entregada > td {
+      --bs-table-bg: #d1e7dd !important;
+      --bs-table-accent-bg: #d1e7dd !important;
+      --bs-table-hover-bg: #c3e0d3 !important;
+      background-color: #d1e7dd !important;
+    }
     .nav-pills .nav-link.active { background-color: #212529; }
     .modo-cocina-activo #mapaCali { cursor: crosshair !important; outline: 4px solid #0d6efd; }
     .modo-fin-activo #mapaCali { cursor: crosshair !important; outline: 4px solid #6f42c1; }
@@ -40,29 +42,65 @@
       background: #ffffff;
       border: 2px dashed #212529;
       border-radius: 14px;
-      padding: 22px;
-      max-width: 360px;
+      padding: 20px;
+      max-width: 390px;
       margin: 0 auto;
       color: #212529;
     }
     .factura-logo {
-      width: 90px;
-      height: 90px;
+      width: 84px;
+      height: 84px;
       object-fit: contain;
       border-radius: 50%;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+    }
+    .pin-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .pin-numero {
       border: 2px solid #111;
       border-radius: 50%;
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: bold;
       font-size: 13px;
       box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    }
+    .pin-recogida {
+      border: 3px solid #6610f2;
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(102, 16, 242, 0.45);
+    }
+    .pin-exponente {
+      position: absolute;
+      top: -7px;
+      right: -8px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #111;
+      color: #ffc107;
+      border: 1.5px solid #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
     }
     .pin-cocina {
       background: #0d6efd;
@@ -85,6 +123,230 @@
       border: 1px solid #333;
       vertical-align: middle;
       margin-right: 4px;
+    }
+    .avatar-codigo {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #212529;
+      color: #ffc107;
+      font-weight: 800;
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid #ffc107;
+      letter-spacing: -0.3px;
+    }
+    .exponente-badge {
+      font-size: 0.7rem;
+      vertical-align: super;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #212529;
+      color: #ffc107;
+      font-weight: 700;
+      margin-left: 3px;
+    }
+    .burger-chip {
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border: 1.5px solid #dee2e6;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .burger-chip.pagada {
+      background: #fff3cd;
+      border-color: #f0ad00;
+      color: #5c4300;
+    }
+    .burger-chip.pendiente {
+      background: #f8d7da;
+      border-color: #dc3545;
+      color: #842029;
+    }
+    .burger-chip:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+    }
+    .mini-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 2px;
+      border: 1px solid rgba(0,0,0,0.22);
+      vertical-align: middle;
+    }
+    .mini-dot.ok { background: #ffc107; }
+    .mini-dot.no { background: #dc3545; }
+    .comprador-mini-row {
+      border-left: 3px solid #dee2e6;
+      padding: 4px 6px;
+      margin-top: 5px;
+      background: rgba(255,255,255,0.75);
+      border-radius: 0 6px 6px 0;
+    }
+    .comprador-mini-row.estado-pagado { border-left-color: #ffc107; }
+    .comprador-mini-row.estado-parcial { border-left-color: #fd7e14; }
+    .comprador-mini-row.estado-pendiente { border-left-color: #dc3545; }
+    .comprador-mini-row.comp-entregado { background: rgba(25, 135, 84, 0.14); }
+    /* Tarjetas apiladas de forma escalonada (máx. 3 capas visuales) */
+    .stack-personas-wrap {
+      position: relative;
+      margin-top: 8px;
+      max-width: 350px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .stack-personas-wrap.capas-2 {
+      padding-left: 9px;
+      padding-bottom: 9px;
+    }
+    .stack-personas-wrap.capas-3 {
+      padding-left: 17px;
+      padding-bottom: 16px;
+    }
+    .stack-layer-back {
+      position: absolute;
+      border-radius: 12px;
+      border: 1.5px solid #cfd6df;
+      border-left-width: 4px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      pointer-events: none;
+    }
+    .stack-personas-wrap.capas-2 .stack-layer-1 {
+      top: 7px;
+      left: 0;
+      right: 9px;
+      bottom: 0;
+      background: #f5f7fa;
+      z-index: 1;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.07);
+    }
+    .stack-personas-wrap.capas-3 .stack-layer-1 {
+      top: 7px;
+      left: 8px;
+      right: 9px;
+      bottom: 8px;
+      background: #f6f8fb;
+      z-index: 2;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .stack-personas-wrap.capas-3 .stack-layer-2 {
+      top: 14px;
+      left: 0;
+      right: 17px;
+      bottom: 0;
+      background: #eaeff5;
+      z-index: 1;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.07);
+    }
+    .stack-card-front {
+      position: relative;
+      z-index: 3;
+      background: #ffffff;
+      border: 1.5px solid #cbd3dc;
+      border-left-width: 4px;
+      border-radius: 12px;
+      padding: 9px 11px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.09);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .stack-personas-wrap:hover .stack-card-front {
+      transform: translate(2px, -2px);
+      box-shadow: 0 7px 15px rgba(0,0,0,0.14);
+      border-color: #212529;
+    }
+    .stack-personas-wrap:hover .stack-layer-1 {
+      transform: translate(-1px, 1px);
+    }
+    .stack-personas-wrap:hover .stack-layer-2 {
+      transform: translate(-3px, 3px);
+    }
+    .stack-layer-pagado { border-left-color: #ffc107 !important; }
+    .stack-layer-parcial { border-left-color: #fd7e14 !important; }
+    .stack-layer-pendiente { border-left-color: #dc3545 !important; }
+    .avatar-mini-stack {
+      display: inline-flex;
+      align-items: center;
+    }
+    .avatar-mini-stack .avatar-codigo {
+      width: 22px;
+      height: 22px;
+      font-size: 9px;
+      margin-left: -6px;
+      border: 1.5px solid #fff;
+    }
+    .avatar-mini-stack .avatar-codigo:first-child {
+      margin-left: 0;
+    }
+    .avatar-mini-more {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #e9ecef;
+      color: #212529;
+      font-size: 9px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: -6px;
+      border: 1.5px solid #fff;
+    }
+    .stack-expandido-box {
+      margin-top: 8px;
+      max-width: 390px;
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 12px;
+      padding: 8px;
+    }
+    .stack-expandido-card {
+      background: #ffffff;
+      border: 1px solid #e2e6ea;
+      border-left: 4px solid #dee2e6;
+      border-radius: 9px;
+      padding: 7px 9px;
+      margin-top: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .stack-expandido-card.estado-pagado { border-left-color: #ffc107; }
+    .stack-expandido-card.estado-parcial { border-left-color: #fd7e14; }
+    .stack-expandido-card.estado-pendiente { border-left-color: #dc3545; }
+    .stack-expandido-card.comp-entregado { background: rgba(25, 135, 84, 0.11); }
+    .factura-persona-item {
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-bottom: 6px;
+      background: #f8f9fa;
+    }
+    .factura-unit-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-right: 3px;
+      margin-top: 2px;
+    }
+    .factura-unit-pill.ok { background: #fff3cd; color: #664d03; border: 1px solid #ffc107; }
+    .factura-unit-pill.no { background: #f8d7da; color: #842029; border: 1px solid #dc3545; }
+    .comprador-form-card {
+      border: 1px solid #dee2e6;
+      border-radius: 10px;
+      padding: 8px;
+      background: #f8f9fa;
+      margin-bottom: 8px;
     }
   </style>
 </head>
@@ -122,26 +384,28 @@
       <div class="card card-stat p-3 bg-white">
         <small class="text-muted fw-semibold">Personas que compraron</small>
         <h3 class="fw-bold mb-0 mt-1" id="statClientes">0</h3>
+        <small class="text-muted" id="statPuntosCount">0 puntos de entrega</small>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div class="card card-stat p-3 bg-white">
         <small class="text-muted fw-semibold">Total Unidades</small>
         <h3 class="fw-bold mb-0 mt-1 text-warning" id="statHamburguesas">0</h3>
+        <small class="text-muted" id="statUnidadesDesglose">0 pagadas / 0 pendientes</small>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div class="card card-stat p-3 bg-white">
-        <small class="text-muted fw-semibold">Ya Pagado</small>
+        <small class="text-muted fw-semibold">Ya Pagado (Caja)</small>
         <h3 class="fw-bold mb-0 mt-1 text-success" id="statPagado">$0</h3>
-        <small class="text-muted" id="statPagadoCount">0 pedidos</small>
+        <small class="text-muted" id="statPagadoCount">0 pagados · 0 parciales</small>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div class="card card-stat p-3 bg-white">
         <small class="text-muted fw-semibold">Falta por Pagar</small>
         <h3 class="fw-bold mb-0 mt-1 text-danger" id="statPendiente">$0</h3>
-        <small class="text-muted" id="statPendienteCount">0 pedidos</small>
+        <small class="text-muted" id="statPendienteCount">0 sin pagar</small>
       </div>
     </div>
   </div>
@@ -151,26 +415,59 @@
     <div class="col-12 col-lg-4">
       <div class="card card-panel p-3 bg-white" id="panelFormulario">
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0" id="tituloFormulario">Nuevo Pedido</h5>
+          <h5 class="fw-bold mb-0" id="tituloFormulario">Nuevo Pedido / Punto</h5>
           <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btnCancelarEdicion">Cancelar</button>
         </div>
 
         <form id="formPedido">
           <input type="hidden" id="pedidoId">
+
+          <!-- TIPO DE ENTREGA: DOMICILIO VS RECOGIDA -->
           <div class="mb-2">
-            <label class="form-label fw-semibold mb-1">Nombre del cliente *</label>
+            <label class="form-label fw-semibold mb-1 small text-muted">Tipo de entrega</label>
+            <div class="btn-group w-100" role="group">
+              <input type="radio" class="btn-check" name="tipoEntrega" id="tipoDomicilio" value="domicilio" checked>
+              <label class="btn btn-outline-dark btn-sm fw-semibold" for="tipoDomicilio">🛵 Domicilio</label>
+
+              <input type="radio" class="btn-check" name="tipoEntrega" id="tipoRecogida" value="recogida">
+              <label class="btn btn-outline-primary btn-sm fw-semibold" for="tipoRecogida" style="--bs-btn-active-bg:#6610f2;--bs-btn-active-border-color:#6610f2;">🏪 Recogida en local</label>
+            </div>
+            <div id="avisoRecogidaForm" class="alert py-1 px-2 mt-1 mb-0 small d-none" style="background:#f3e8ff;border-color:#d8b4fe;color:#4c1d95;">
+              Se mostrará marcado en el mapa y la lista, pero <strong>NO se exportará a Google Maps</strong>.
+              <button type="button" class="btn btn-link btn-sm p-0 ms-1 fw-bold" id="btnUsarCoordsCocina" style="color:#6610f2;">Usar ubicación del local</button>
+            </div>
+          </div>
+
+          <!-- MODALIDAD: INDIVIDUAL VS VARIAS PERSONAS -->
+          <div class="mb-2">
+            <label class="form-label fw-semibold mb-1 small text-muted">Personas en este punto</label>
+            <div class="btn-group w-100" role="group">
+              <input type="radio" class="btn-check" name="modalidadPersonas" id="modIndividual" value="0" checked>
+              <label class="btn btn-outline-secondary btn-sm fw-semibold" for="modIndividual">👤 Entrega individual</label>
+
+              <input type="radio" class="btn-check" name="modalidadPersonas" id="modGrupal" value="1">
+              <label class="btn btn-outline-warning btn-sm fw-semibold text-dark" for="modGrupal">👥 Varias personas</label>
+            </div>
+          </div>
+
+          <!-- NOMBRE DEL CLIENTE O DEL PUNTO -->
+          <div class="mb-2">
+            <label class="form-label fw-semibold mb-1" id="labelNombreCliente">Nombre del cliente *</label>
             <input type="text" id="clienteNombre" class="form-control" placeholder="Ej: Pedrito Pérez" required>
           </div>
+
+          <!-- BLOQUE TELEFONO Y BARRIO -->
           <div class="row g-2 mb-2">
-            <div class="col-6">
+            <div class="col-6" id="wrapTelefonoPrincipal">
               <label class="form-label fw-semibold mb-1">WhatsApp / Tel</label>
               <input type="text" id="telefono" class="form-control" placeholder="310 123 4567">
             </div>
-            <div class="col-6">
+            <div class="col-6" id="wrapBarrioPrincipal">
               <label class="form-label fw-semibold mb-1">Barrio (Cali) *</label>
               <input type="text" id="barrio" class="form-control" placeholder="Ej: San Luis" required>
             </div>
           </div>
+
           <div class="mb-2">
             <label class="form-label fw-semibold mb-1">Dirección exacta *</label>
             <div class="input-group">
@@ -179,6 +476,7 @@
             </div>
             <small class="text-muted" id="estadoUbicacion">Haz clic en el mapa o escribe la dirección y dale Buscar.</small>
           </div>
+
           <div class="row g-2 mb-2">
             <div class="col-6">
               <label class="form-label small text-muted mb-0">Latitud</label>
@@ -190,7 +488,8 @@
             </div>
           </div>
 
-          <div class="row g-2 mb-2">
+          <!-- BLOQUE CANTIDAD INDIVIDUAL -->
+          <div id="bloqueIndividual" class="row g-2 mb-2">
             <div class="col-4">
               <label class="form-label fw-semibold mb-1">Cantidad *</label>
               <input type="number" id="cantidad" class="form-control" value="1" min="1" required>
@@ -205,8 +504,21 @@
             </div>
           </div>
 
+          <!-- BLOQUE VARIAS PERSONAS (GRUPAL) -->
+          <div id="bloqueGrupal" class="mb-2 d-none">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label fw-semibold mb-0">Compradores en este punto *</label>
+              <button type="button" class="btn btn-sm btn-warning fw-bold py-0 px-2" id="btnAgregarPersona">+ Agregar persona</button>
+            </div>
+            <div id="listaCompradoresForm" style="max-height: 290px; overflow-y: auto;"></div>
+            <div class="p-2 rounded bg-dark text-white d-flex justify-content-between align-items-center small mt-1">
+              <span id="resumenGrupalPersonas">0 personas · 0 hamburguesas</span>
+              <strong class="text-warning" id="resumenGrupalTotal">$0</strong>
+            </div>
+          </div>
+
           <div class="mb-3">
-            <label class="form-label fw-semibold mb-1">Observaciones / Anotaciones</label>
+            <label class="form-label fw-semibold mb-1">Observaciones generales del punto</label>
             <textarea id="observaciones" class="form-control" rows="2" placeholder="Ej: Sin cebolla, salsa aparte, dejar en portería..."></textarea>
           </div>
 
@@ -223,9 +535,11 @@
             <h5 class="fw-bold mb-0">Mapa de Entregas (Cali)</h5>
             <small class="text-muted">
               <span class="leyenda-punto" style="background:#ffc107;"></span>Pagado
+              <span class="leyenda-punto ms-2" style="background:#fd7e14;"></span>Parcial
               <span class="leyenda-punto ms-2" style="background:#dc3545;"></span>Sin pagar
-              <span class="leyenda-punto ms-2" style="background:#0d6efd;"></span>Cocina (arrastrable)
-              <span class="leyenda-punto ms-2" style="background:#6f42c1;"></span>Fin de ruta
+              <span class="leyenda-punto ms-2" style="background:#6610f2;"></span>Recogida (no va a Maps)
+              <span class="leyenda-punto ms-2" style="background:#0d6efd;"></span>Cocina
+              <span class="leyenda-punto ms-2" style="background:#6f42c1;"></span>Fin
               <span class="ms-2 fw-semibold text-primary" id="infoCocina"></span>
             </small>
           </div>
@@ -254,11 +568,13 @@
       <!-- TABLA DE PEDIDOS -->
       <div class="card card-panel p-3 bg-white">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <h5 class="fw-bold mb-0">Lista de Pedidos y Pagos</h5>
-          <ul class="nav nav-pills nav-sm" id="filtrosPago">
-            <li class="nav-item"><button type="button" class="nav-link active py-1 px-3" data-filtro="todos">Todos</button></li>
-            <li class="nav-item"><button type="button" class="nav-link py-1 px-3" data-filtro="pagados">Ya pagaron</button></li>
-            <li class="nav-item"><button type="button" class="nav-link py-1 px-3" data-filtro="pendientes">Faltan por pagar</button></li>
+          <h5 class="fw-bold mb-0">Lista de Puntos, Personas y Pagos</h5>
+          <ul class="nav nav-pills nav-sm flex-wrap" id="filtrosPago">
+            <li class="nav-item"><button type="button" class="nav-link active py-1 px-2" data-filtro="todos">Todos</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-2" data-filtro="pagados">Pagados</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-2" data-filtro="parciales">Parciales</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-2" data-filtro="pendientes">Sin pagar</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-2" data-filtro="recogida">🏪 Recogida</button></li>
           </ul>
         </div>
 
@@ -266,8 +582,8 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th>Ruta</th>
-                <th>Cliente y Ubicación</th>
+                <th>Ruta / Tipo</th>
+                <th>Punto, Personas y Ubicación</th>
                 <th>Pedido</th>
                 <th>Pago y Comprobante</th>
                 <th>Observaciones</th>
@@ -321,29 +637,40 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body bg-light">
+        <div id="facSelectorWrap" class="mb-3 d-none">
+          <label class="form-label small fw-bold mb-1">Ver factura de:</label>
+          <select id="facSelectorPersona" class="form-select form-select-sm"></select>
+        </div>
         <div id="facturaPreview">
           <div class="text-center">
             <img src="logo.png" alt="Logo" class="factura-logo" onerror="this.style.display='none'">
             <h5 class="fw-bold mb-0">THE BEST BURGER</h5>
             <small class="text-muted">Cali, Valle del Cauca</small>
+            <div class="mt-1" id="facTipoBadgeWrap"></div>
           </div>
-          <hr>
+          <hr class="my-2">
           <div class="small">
             <div class="d-flex justify-content-between"><span><strong>Pedido #:</strong></span><span id="facId"></span></div>
             <div class="d-flex justify-content-between"><span><strong>Fecha:</strong></span><span id="facFecha"></span></div>
-            <div class="d-flex justify-content-between"><span><strong>Cliente:</strong></span><span id="facCliente"></span></div>
+            <div class="d-flex justify-content-between align-items-center"><span><strong>Cliente / Punto:</strong></span><span id="facCliente" class="text-end fw-semibold"></span></div>
             <div class="d-flex justify-content-between"><span><strong>Barrio:</strong></span><span id="facBarrio"></span></div>
             <div class="mt-1"><strong>Dirección:</strong> <span id="facDireccion"></span></div>
           </div>
-          <hr>
+          <hr class="my-2">
+          <!-- DETALLE DE UNIDADES O LISTA DE PERSONAS -->
+          <div id="facDetallePersonasWrap" class="mb-2"></div>
           <div class="d-flex justify-content-between align-items-center">
-            <span id="facDetalle" class="fw-semibold"></span>
+            <span id="facDetalle" class="fw-semibold small"></span>
             <span id="facTotal" class="fw-bold fs-5"></span>
+          </div>
+          <div id="facResumenPagoBox" class="mt-2 p-2 rounded small bg-light border d-none">
+            <div class="d-flex justify-content-between"><span>Ya pagado:</span><strong class="text-success" id="facMontoPagado">$0</strong></div>
+            <div class="d-flex justify-content-between"><span>Falta por pagar:</span><strong class="text-danger" id="facMontoPendiente">$0</strong></div>
           </div>
           <div id="facObsBox" class="mt-2 p-2 bg-light rounded small">
             <strong>Nota:</strong> <span id="facObs"></span>
           </div>
-          <hr>
+          <hr class="my-2">
           <div class="text-center">
             <span id="facEstadoBadge" class="badge fs-6 px-3 py-2"></span>
             <div class="small text-muted mt-1" id="facMetodo"></div>
@@ -359,33 +686,58 @@
   </div>
 </div>
 
-<!-- MODAL REGISTRAR PAGO + FOTO -->
-<div class="modal fade" id="modalPagoRapido" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+<!-- MODAL PAGOS POR HAMBURGUESA (PARCIALES, MÚLTIPLES MÉTODOS Y VARIAS PERSONAS) -->
+<div class="modal fade" id="modalPagosDetalle" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
-      <div class="modal-header">
-        <h6 class="modal-title fw-bold">Registrar Pago y Comprobante</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="pagoRapidoId">
-        <div class="mb-3">
-          <label class="form-label fw-semibold">¿Cómo pagó el cliente?</label>
-          <select id="pagoRapidoMetodo" class="form-select">
-            <option value="Nequi">Nequi</option>
-            <option value="Nu">Nu</option>
-            <option value="Daviplata">Daviplata</option>
-            <option value="Bancolombia">Bancolombia</option>
-            <option value="Efectivo">Efectivo</option>
-          </select>
-        </div>
+      <div class="modal-header bg-dark text-white">
         <div>
-          <label class="form-label fw-semibold">Foto del comprobante (opcional)</label>
-          <input type="file" id="pagoRapidoFoto" class="form-control" accept="image/*">
+          <h6 class="modal-title fw-bold mb-0" id="pagosTitulo">Gestionar Pagos por Hamburguesa</h6>
+          <small class="text-warning" id="pagosSubtitulo"></small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body bg-light">
+        <input type="hidden" id="pagosPedidoId">
+
+        <!-- BARRA DE SELECCIÓN DE MÉTODO DE PAGO ACTIVO -->
+        <div class="card border-0 shadow-sm p-2 mb-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-5">
+              <label class="form-label small fw-bold mb-1">1. Elige el método con el que están pagando:</label>
+              <select id="pagosMetodoActivo" class="form-select form-select-sm fw-semibold">
+                <option value="Efectivo">💵 Efectivo</option>
+                <option value="Nequi">📱 Nequi</option>
+                <option value="Nu">💜 Nu</option>
+                <option value="Daviplata">🔴 Daviplata</option>
+                <option value="Bancolombia">🏦 Bancolombia</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-7 small text-muted">
+              <strong>2. Toca cada hamburguesa</strong> para marcarla como pagada con el método elegido (o tócala de nuevo para quitarle el pago). Así puedes marcar por ejemplo <strong>#1 y #2 en Efectivo</strong> y luego cambiar arriba a <strong>Nequi</strong> y marcar <strong>#3 y #4</strong>.
+            </div>
+          </div>
+        </div>
+
+        <!-- CONTENEDOR DE PERSONAS Y HAMBURGUESAS -->
+        <div id="pagosContenedorPersonas"></div>
+
+        <!-- RESUMEN EN VIVO -->
+        <div class="card border-0 shadow-sm p-2 mt-3 bg-white">
+          <div class="d-flex flex-wrap justify-content-between align-items-center small">
+            <div>
+              <strong>Resumen del punto:</strong> <span id="pagosResumenUnidades">0/0 pagadas</span>
+            </div>
+            <div class="d-flex gap-3">
+              <span class="text-success fw-bold">Pagado: <span id="pagosResumenPagado">$0</span></span>
+              <span class="text-danger fw-bold">Falta: <span id="pagosResumenFalta">$0</span></span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-success w-100 fw-bold" id="btnConfirmarPagoRapido">Confirmar Pago</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-success fw-bold" id="btnGuardarPagosDetalle">Guardar Pagos</button>
       </div>
     </div>
   </div>
@@ -396,15 +748,16 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h6 class="modal-title fw-bold">Comprobante de Pago — Pedido #<span id="compPedidoId"></span></h6>
+        <h6 class="modal-title fw-bold">Comprobante de Pago — <span id="compTituloDetalle">Pedido #</span></h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body text-center">
         <input type="hidden" id="compIdHidden">
+        <input type="hidden" id="compCompradorIdHidden">
         <div id="compImgContainer" class="mb-3">
           <img id="compImg" src="" alt="Comprobante" class="img-fluid rounded border" style="max-height: 360px;">
         </div>
-        <p id="compSinFoto" class="text-muted d-none">Este pedido aún no tiene foto de comprobante.</p>
+        <p id="compSinFoto" class="text-muted d-none">Aún no hay foto de comprobante cargada.</p>
         <div class="text-start border-top pt-3">
           <label class="form-label small fw-semibold">Subir o cambiar foto del comprobante:</label>
           <div class="input-group input-group-sm">
@@ -417,17 +770,17 @@
   </div>
 </div>
 
-<!-- MODAL ESTADÍSTICAS, COSTOS, GASTOS FIJOS, RETAIL, HISTOGRAMA SEMANAL Y EXCEL -->
+<!-- MODAL ESTADÍSTICAS, FINANZAS INDIVIDUALES Y GRUPALES, HISTOGRAMA Y EXCEL -->
 <div class="modal fade" id="modalEstadisticas" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title fw-bold">📊 Estadísticas, Costos, Retail e Histograma Semanal</h5>
+        <h5 class="modal-title fw-bold">📊 Estadísticas, Costos (Individual y Grupal) y Rentabilidad</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body bg-light">
 
-        <!-- BARRA SUPERIOR DE FILTROS Y EXCEL -->
+        <!-- BARRA SUPERIOR DE FILTROS, MODO Y EXCEL -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <div class="d-flex flex-wrap align-items-center gap-2">
             <label class="form-label mb-0 fw-semibold small">Alcance:</label>
@@ -445,187 +798,375 @@
           <button type="button" class="btn btn-success btn-sm fw-bold" id="btnExportarExcel">📥 Descargar Excel (.xlsx)</button>
         </div>
 
-        <!-- KPIs PRINCIPALES -->
-        <div class="row g-2 mb-3">
-          <div class="col-6 col-md-4 col-lg-2">
-            <div class="card p-2 text-center border-0 shadow-sm h-100">
-              <small class="text-muted">Hamburguesas Vendidas</small>
-              <div class="fs-5 fw-bold text-primary" id="estUnidades">0</div>
-              <small class="text-muted" id="estClientes">0 clientes / 0 ped.</small>
+        <!-- SELECTOR DE MODO FINANCIERO: INDIVIDUAL VS GRUPAL -->
+        <ul class="nav nav-pills nav-fill bg-white p-1 rounded shadow-sm mb-3" id="tabsModoFinanzas">
+          <li class="nav-item">
+            <button type="button" class="nav-link active fw-bold py-2" data-modo="individual">
+              🍔 Costo Individual (Receta neta por hamburguesa)
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link fw-bold py-2" data-modo="grupal">
+              🛒 Costo Grupal (Compra real del lote + Ganancia / Pérdida neta)
+            </button>
+          </li>
+        </ul>
+
+        <!-- ==================== PANEL INDIVIDUAL ==================== -->
+        <div id="panelFinanzasIndividual">
+          <!-- KPIs INDIVIDUALES -->
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Hamburguesas Vendidas</small>
+                <div class="fs-5 fw-bold text-primary" id="estUnidades">0</div>
+                <small class="text-muted" id="estClientes">0 personas / 0 pts</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Ventas Registradas</small>
+                <div class="fs-5 fw-bold text-success" id="estIngresos">$0</div>
+                <small class="text-muted" id="estPrecioPromReal">Prom: $0/u</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Costo Variable / u</small>
+                <div class="fs-5 fw-bold text-warning" id="estCostoVarUnit">$0</div>
+                <small class="text-muted">Insumos + Empaque</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Costo Total / u</small>
+                <div class="fs-5 fw-bold text-danger" id="estCostoTotalUnit">$0</div>
+                <small class="text-muted" id="estGastoFijoUnit">Fijos: $0/u</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Costos Teóricos</small>
+                <div class="fs-5 fw-bold text-dark" id="estCostosTotales">$0</div>
+                <small class="text-muted" id="estDesgloseCostos">Var + Fijos</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100" style="background:#e8f5e9;">
+                <small class="text-success fw-semibold">Utilidad Teórica</small>
+                <div class="fs-5 fw-bold text-success" id="estGananciaReal">$0</div>
+                <small class="fw-semibold text-success" id="estMargenReal">Retail real: 0%</small>
+              </div>
             </div>
           </div>
-          <div class="col-6 col-md-4 col-lg-2">
-            <div class="card p-2 text-center border-0 shadow-sm h-100">
-              <small class="text-muted">Ingresos Reales</small>
-              <div class="fs-5 fw-bold text-success" id="estIngresos">$0</div>
-              <small class="text-muted" id="estPrecioPromReal">Prom: $0/u</small>
+
+          <!-- SIMULADOR DE PRECIO DE VENTA Y RETAIL AUTOMÁTICO + GASTOS FIJOS -->
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-lg-7">
+              <div class="card border-0 shadow-sm p-3 h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <h6 class="fw-bold mb-0">💰 Precio de Venta y Retail (Ajuste Automático)</h6>
+                  <span class="badge bg-secondary" id="badgeEstadoFinanzas">Guardado</span>
+                </div>
+                <div class="row g-2 align-items-end">
+                  <div class="col-6 col-sm-4">
+                    <label class="form-label small fw-semibold mb-1">Precio de venta ($)</label>
+                    <input type="number" id="finPrecioVenta" class="form-control form-control-sm fw-bold" min="0" step="500" value="25000">
+                  </div>
+                  <div class="col-6 col-sm-4">
+                    <label class="form-label small fw-semibold mb-1">Retail / Margen (%)</label>
+                    <div class="input-group input-group-sm">
+                      <input type="number" id="finRetailPct" class="form-control fw-bold text-primary" min="0" max="95" step="0.5" value="40">
+                      <span class="input-group-text">%</span>
+                    </div>
+                  </div>
+                  <div class="col-12 col-sm-4 d-grid">
+                    <button type="button" class="btn btn-dark btn-sm fw-bold" id="btnGuardarYAplicarPrecio">Guardar y Aplicar Precio</button>
+                  </div>
+                </div>
+                <div class="row g-2 mt-2 small">
+                  <div class="col-4">
+                    <div class="p-2 rounded bg-light border text-center">
+                      <div class="text-muted">Ganancia / unidad</div>
+                      <div class="fw-bold text-success fs-6" id="simGananciaUnit">$0</div>
+                    </div>
+                  </div>
+                  <div class="col-4">
+                    <div class="p-2 rounded bg-light border text-center">
+                      <div class="text-muted">Markup sobre costo</div>
+                      <div class="fw-bold text-dark fs-6" id="simMarkupPct">0%</div>
+                    </div>
+                  </div>
+                  <div class="col-4">
+                    <div class="p-2 rounded bg-light border text-center">
+                      <div class="text-muted">Utilidad proyectada*</div>
+                      <div class="fw-bold text-primary fs-6" id="simUtilidadProy">$0</div>
+                    </div>
+                  </div>
+                </div>
+                <small class="text-muted mt-2 d-block">
+                  *Cambia el <strong>Retail (%)</strong> para calcular el precio de venta automáticamente, o cambia el <strong>Precio de venta ($)</strong> para ver el retail resultante.
+                </small>
+              </div>
+            </div>
+
+            <!-- GASTOS FIJOS -->
+            <div class="col-12 col-lg-5">
+              <div class="card border-0 shadow-sm p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">⚡ Gastos Fijos Netos</h6>
+                  <span class="fw-bold text-danger small" id="finTotalGastosFijos">Total: $0</span>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1">💧 Agua ($)</label>
+                    <input type="number" id="finAgua" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">💡 Luz ($)</label>
+                    <input type="number" id="finLuz" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">🔥 Gas ($)</label>
+                    <input type="number" id="finGas" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">🧾 Otros fijos ($)</label>
+                    <input type="number" id="finOtros" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
+                  </div>
+                </div>
+                <small class="text-muted mt-2 d-block">
+                  Estos gastos fijos aplican tanto al cálculo <strong>Individual</strong> como al cálculo <strong>Grupal (lote)</strong>.
+                </small>
+              </div>
             </div>
           </div>
-          <div class="col-6 col-md-4 col-lg-2">
-            <div class="card p-2 text-center border-0 shadow-sm h-100">
-              <small class="text-muted">Costo Variable / u</small>
-              <div class="fs-5 fw-bold text-warning" id="estCostoVarUnit">$0</div>
-              <small class="text-muted">Insumos + Empaque</small>
+
+          <!-- HISTOGRAMA SEMANAL + INGREDIENTES Y EMPAQUES INDIVIDUALES -->
+          <div class="row g-3">
+            <div class="col-12 col-lg-7">
+              <div class="card border-0 shadow-sm p-3 h-100">
+                <h6 class="fw-bold mb-2" id="tituloHistograma">Histograma de Ventas por Semana</h6>
+                <div style="position:relative; height:310px;">
+                  <canvas id="canvasHistograma"></canvas>
+                </div>
+              </div>
             </div>
-          </div>
-          <div class="col-6 col-md-4 col-lg-2">
-            <div class="card p-2 text-center border-0 shadow-sm h-100">
-              <small class="text-muted">Costo Total / u</small>
-              <div class="fs-5 fw-bold text-danger" id="estCostoTotalUnit">$0</div>
-              <small class="text-muted" id="estGastoFijoUnit">Fijos: $0/u</small>
-            </div>
-          </div>
-          <div class="col-6 col-md-4 col-lg-2">
-            <div class="card p-2 text-center border-0 shadow-sm h-100">
-              <small class="text-muted">Costos Totales</small>
-              <div class="fs-5 fw-bold text-dark" id="estCostosTotales">$0</div>
-              <small class="text-muted" id="estDesgloseCostos">Var + Fijos</small>
-            </div>
-          </div>
-          <div class="col-6 col-md-4 col-lg-2">
-            <div class="card p-2 text-center border-0 shadow-sm h-100" style="background:#e8f5e9;">
-              <small class="text-success fw-semibold">Utilidad Neta Real</small>
-              <div class="fs-5 fw-bold text-success" id="estGananciaReal">$0</div>
-              <small class="fw-semibold text-success" id="estMargenReal">Retail real: 0%</small>
+
+            <div class="col-12 col-lg-5">
+              <div class="card border-0 shadow-sm p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">🍔 Ingredientes y Empaques (Costo / u)</h6>
+                  <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="btnPlantillaIngredientes" title="Cargar costos de ejemplo">Plantilla</button>
+                </div>
+                <form id="formIngrediente" class="row g-1 mb-2">
+                  <div class="col-4">
+                    <select id="ingCategoria" class="form-select form-select-sm">
+                      <option value="ingrediente">Ingrediente</option>
+                      <option value="empaque">Empaque</option>
+                    </select>
+                  </div>
+                  <div class="col-4">
+                    <input type="text" class="form-control form-control-sm" id="ingNombre" placeholder="Ej: Carne, Caja..." required>
+                  </div>
+                  <div class="col-3">
+                    <input type="number" class="form-control form-control-sm" id="ingCosto" placeholder="$ c/u" min="0" step="50" required>
+                  </div>
+                  <div class="col-1 d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold px-1">+</button>
+                  </div>
+                </form>
+                <div class="table-responsive" style="max-height:245px; overflow-y:auto;">
+                  <table class="table table-sm table-striped align-middle mb-0 small">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Tipo</th>
+                        <th>Concepto</th>
+                        <th class="text-end">Costo / u</th>
+                        <th class="text-end"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyIngredientes"></tbody>
+                    <tfoot class="table-light fw-bold">
+                      <tr>
+                        <td colspan="2">Ingredientes: <span id="tfootSubIng">$0</span> | Empaques: <span id="tfootSubEmp">$0</span></td>
+                        <td class="text-end" id="tfootCostoUnit">$0</td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- SIMULADOR DE PRECIO DE VENTA Y RETAIL AUTOMÁTICO + GASTOS FIJOS -->
-        <div class="row g-3 mb-3">
-          <div class="col-12 col-lg-7">
-            <div class="card border-0 shadow-sm p-3 h-100">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <h6 class="fw-bold mb-0">💰 Precio de Venta y Retail (Ajuste Automático)</h6>
-                <span class="badge bg-secondary" id="badgeEstadoFinanzas">Guardado</span>
-              </div>
-              <div class="row g-2 align-items-end">
-                <div class="col-6 col-sm-4">
-                  <label class="form-label small fw-semibold mb-1">Precio de venta ($)</label>
-                  <input type="number" id="finPrecioVenta" class="form-control form-control-sm fw-bold" min="0" step="500" value="25000">
-                </div>
-                <div class="col-6 col-sm-4">
-                  <label class="form-label small fw-semibold mb-1">Retail / Margen (%)</label>
-                  <div class="input-group input-group-sm">
-                    <input type="number" id="finRetailPct" class="form-control fw-bold text-primary" min="0" max="95" step="0.5" value="40">
-                    <span class="input-group-text">%</span>
-                  </div>
-                </div>
-                <div class="col-12 col-sm-4 d-grid">
-                  <button type="button" class="btn btn-dark btn-sm fw-bold" id="btnGuardarYAplicarPrecio">Guardar y Aplicar Precio</button>
-                </div>
-              </div>
-              <div class="row g-2 mt-2 small">
-                <div class="col-4">
-                  <div class="p-2 rounded bg-light border text-center">
-                    <div class="text-muted">Ganancia / unidad</div>
-                    <div class="fw-bold text-success fs-6" id="simGananciaUnit">$0</div>
-                  </div>
-                </div>
-                <div class="col-4">
-                  <div class="p-2 rounded bg-light border text-center">
-                    <div class="text-muted">Markup sobre costo</div>
-                    <div class="fw-bold text-dark fs-6" id="simMarkupPct">0%</div>
-                  </div>
-                </div>
-                <div class="col-4">
-                  <div class="p-2 rounded bg-light border text-center">
-                    <div class="text-muted">Utilidad proyectada*</div>
-                    <div class="fw-bold text-primary fs-6" id="simUtilidadProy">$0</div>
-                  </div>
-                </div>
-              </div>
-              <small class="text-muted mt-2 d-block">
-                *Cambia el <strong>Retail (%)</strong> para calcular el precio de venta automáticamente, o cambia el <strong>Precio de venta ($)</strong> para ver el retail resultante. Al darle <strong>Guardar y Aplicar Precio</strong>, el formulario de nuevos pedidos usará ese precio por defecto.
-              </small>
-            </div>
+        <!-- ==================== PANEL GRUPAL (COMPRA REAL DEL LOTE) ==================== -->
+        <div id="panelFinanzasGrupal" class="d-none">
+          <div class="alert alert-info py-2 px-3 mb-3 small">
+            <strong>Modo Costo Grupal / Lote Real:</strong> Registra aquí lo que gastaste realmente comprando insumos, salsas y empaques para el día/lote (ej: 28 panes, carne para 36, salsas, cajas = $420.000). El sistema le suma los <strong>Gastos Fijos</strong> (agua, luz, gas, otros) y calcula directo tu <strong>Ganancia o Pérdida Neta Real</strong> según las ventas registradas.
           </div>
 
-          <!-- GASTOS FIJOS -->
-          <div class="col-12 col-lg-5">
-            <div class="card border-0 shadow-sm p-3 h-100">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold mb-0">⚡ Gastos Fijos del Período</h6>
-                <span class="fw-bold text-danger small" id="finTotalGastosFijos">Total: $0</span>
+          <!-- KPIs GRUPALES -->
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Compra Grupal Lote</small>
+                <div class="fs-5 fw-bold text-primary" id="grpCompraTotal">$0</div>
+                <small class="text-muted" id="grpCompraDesglose">Ing: $0 | Emp: $0</small>
               </div>
-              <div class="row g-2">
-                <div class="col-6">
-                  <label class="form-label small mb-1">💧 Agua ($)</label>
-                  <input type="number" id="finAgua" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
-                </div>
-                <div class="col-6">
-                  <label class="form-label small mb-1">💡 Luz ($)</label>
-                  <input type="number" id="finLuz" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
-                </div>
-                <div class="col-6">
-                  <label class="form-label small mb-1">🔥 Gas ($)</label>
-                  <input type="number" id="finGas" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
-                </div>
-                <div class="col-6">
-                  <label class="form-label small mb-1">🧾 Otros fijos ($)</label>
-                  <input type="number" id="finOtros" class="form-control form-control-sm input-gasto-fijo" min="0" step="500" value="0">
-                </div>
-              </div>
-              <small class="text-muted mt-2 d-block">
-                Se prorratean entre el total de hamburguesas vendidas para calcular el costo real por unidad y la utilidad neta.
-              </small>
             </div>
-          </div>
-        </div>
-
-        <!-- HISTOGRAMA SEMANAL + INGREDIENTES Y EMPAQUES -->
-        <div class="row g-3">
-          <div class="col-12 col-lg-7">
-            <div class="card border-0 shadow-sm p-3 h-100">
-              <h6 class="fw-bold mb-2" id="tituloHistograma">Histograma de Ventas por Semana</h6>
-              <div style="position:relative; height:310px;">
-                <canvas id="canvasHistograma"></canvas>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Costos Fijos Netos</small>
+                <div class="fs-5 fw-bold text-warning" id="grpFijosTotal">$0</div>
+                <small class="text-muted">Agua + Luz + Gas + Otros</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Costo Total Real</small>
+                <div class="fs-5 fw-bold text-dark" id="grpInversionTotal">$0</div>
+                <small class="text-muted">Compra + Fijos</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100">
+                <small class="text-muted">Ventas Registradas</small>
+                <div class="fs-5 fw-bold text-success" id="grpVentasTotal">$0</div>
+                <small class="text-muted" id="grpVentasCobrado">Cobrado: $0</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100" id="cardGrpResultado">
+                <small class="fw-semibold" id="grpResultadoLabel">Ganancia / Pérdida Neta</small>
+                <div class="fs-5 fw-bold" id="grpResultadoValor">$0</div>
+                <small class="fw-semibold" id="grpPuntoEquilibrio">Equilibrio: 0 uds</small>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+              <div class="card p-2 text-center border-0 shadow-sm h-100" id="cardGrpCaja">
+                <small class="text-muted fw-semibold">Caja Real (Ya Pagado)</small>
+                <div class="fs-5 fw-bold" id="grpCajaReal">$0</div>
+                <small class="text-muted" id="grpCostoRealUnit">Real: $0/u</small>
               </div>
             </div>
           </div>
 
-          <div class="col-12 col-lg-5">
-            <div class="card border-0 shadow-sm p-3 h-100">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold mb-0">🍔 Ingredientes y Empaques (Costo / u)</h6>
-                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="btnPlantillaIngredientes" title="Cargar costos de ejemplo">Plantilla</button>
+          <div class="row g-3">
+            <!-- REGISTRO Y TABLA DE COMPRAS GRUPALES -->
+            <div class="col-12 col-lg-7">
+              <div class="card border-0 shadow-sm p-3 h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <h6 class="fw-bold mb-0">🛒 Compras Grupales (Insumos, Empaques y Salsas del Lote)</h6>
+                  <span class="badge bg-primary" id="grpBadgeAlcance">Todas las jornadas</span>
+                </div>
+                <form id="formCompraGrupal" class="row g-2 mb-3">
+                  <div class="col-6 col-sm-3">
+                    <select id="cgCategoria" class="form-select form-select-sm">
+                      <option value="ingrediente">Ingrediente</option>
+                      <option value="empaque">Empaque</option>
+                      <option value="otro">Otro del lote</option>
+                    </select>
+                  </div>
+                  <div class="col-6 col-sm-4">
+                    <input type="text" id="cgConcepto" class="form-control form-control-sm" placeholder="Ej: 28 Panes, Carne 36, Compra total..." required>
+                  </div>
+                  <div class="col-5 col-sm-2">
+                    <input type="text" id="cgCantidadDesc" class="form-control form-control-sm" placeholder="Cant. (opc)">
+                  </div>
+                  <div class="col-5 col-sm-2">
+                    <input type="number" id="cgCostoTotal" class="form-control form-control-sm" placeholder="$ Total" min="0" step="500" required>
+                  </div>
+                  <div class="col-2 col-sm-1 d-grid">
+                    <button type="submit" class="btn btn-dark btn-sm fw-bold">+</button>
+                  </div>
+                </form>
+
+                <div class="table-responsive" style="max-height: 290px; overflow-y: auto;">
+                  <table class="table table-sm table-striped align-middle mb-0 small">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Tipo</th>
+                        <th>Concepto</th>
+                        <th>Detalle</th>
+                        <th class="text-end">Costo Total ($)</th>
+                        <th class="text-end"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyComprasGrupales"></tbody>
+                    <tfoot class="table-light fw-bold">
+                      <tr>
+                        <td colspan="3">
+                          Insumos: <span id="tfootGrpIng">$0</span> | Empaques: <span id="tfootGrpEmp">$0</span> | Otros: <span id="tfootGrpOtro">$0</span>
+                        </td>
+                        <td class="text-end" id="tfootGrpTotal">$0</td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
               </div>
-              <form id="formIngrediente" class="row g-1 mb-2">
-                <div class="col-4">
-                  <select id="ingCategoria" class="form-select form-select-sm">
-                    <option value="ingrediente">Ingrediente</option>
-                    <option value="empaque">Empaque</option>
-                  </select>
+            </div>
+
+            <!-- RESUMEN COMPARATIVO INDIVIDUAL VS GRUPAL + FIJOS -->
+            <div class="col-12 col-lg-5">
+              <div class="card border-0 shadow-sm p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">⚡ Costos Fijos Netos (Editables aquí)</h6>
+                  <span class="fw-bold text-danger small" id="grpTotalFijosMirror">Total: $0</span>
                 </div>
-                <div class="col-4">
-                  <input type="text" class="form-control form-control-sm" id="ingNombre" placeholder="Ej: Carne, Caja..." required>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1">💧 Agua ($)</label>
+                    <input type="number" id="grpFinAgua" class="form-control form-control-sm input-gasto-fijo-grp" min="0" step="500" value="0">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">💡 Luz ($)</label>
+                    <input type="number" id="grpFinLuz" class="form-control form-control-sm input-gasto-fijo-grp" min="0" step="500" value="0">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">🔥 Gas ($)</label>
+                    <input type="number" id="grpFinGas" class="form-control form-control-sm input-gasto-fijo-grp" min="0" step="500" value="0">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">🧾 Otros fijos ($)</label>
+                    <input type="number" id="grpFinOtros" class="form-control form-control-sm input-gasto-fijo-grp" min="0" step="500" value="0">
+                  </div>
                 </div>
-                <div class="col-3">
-                  <input type="number" class="form-control form-control-sm" id="ingCosto" placeholder="$ c/u" min="0" step="50" required>
-                </div>
-                <div class="col-1 d-grid">
-                  <button type="submit" class="btn btn-primary btn-sm fw-bold px-1">+</button>
-                </div>
-              </form>
-              <div class="table-responsive" style="max-height:245px; overflow-y:auto;">
-                <table class="table table-sm table-striped align-middle mb-0 small">
-                  <thead class="table-light">
+              </div>
+
+              <div class="card border-0 shadow-sm p-3">
+                <h6 class="fw-bold mb-2">⚖️ Comparativa: Individual (Receta) vs Grupal (Lote)</h6>
+                <table class="table table-sm mb-2 small">
+                  <tbody>
                     <tr>
-                      <th>Tipo</th>
-                      <th>Concepto</th>
-                      <th class="text-end">Costo / u</th>
-                      <th class="text-end"></th>
+                      <td class="text-muted">Precio base de hamburguesa</td>
+                      <td class="text-end fw-bold" id="compPrecioBase">$0</td>
                     </tr>
-                  </thead>
-                  <tbody id="tbodyIngredientes"></tbody>
-                  <tfoot class="table-light fw-bold">
                     <tr>
-                      <td colspan="2">Ingredientes: <span id="tfootSubIng">$0</span> | Empaques: <span id="tfootSubEmp">$0</span></td>
-                      <td class="text-end" id="tfootCostoUnit">$0</td>
-                      <td></td>
+                      <td class="text-muted">Costo Individual / u (Receta)</td>
+                      <td class="text-end fw-bold text-primary" id="compCostoIndUnit">$0</td>
                     </tr>
-                  </tfoot>
+                    <tr>
+                      <td class="text-muted">Costo Real / u (Lote ÷ vendidas)</td>
+                      <td class="text-end fw-bold text-danger" id="compCostoRealUnit">$0</td>
+                    </tr>
+                    <tr>
+                      <td class="text-muted">Diferencia por unidad</td>
+                      <td class="text-end fw-bold" id="compDifUnit">$0</td>
+                    </tr>
+                    <tr>
+                      <td class="text-muted">Hamburguesas para cubrir inversión</td>
+                      <td class="text-end fw-bold" id="compBreakevenUds">0 uds</td>
+                    </tr>
+                    <tr>
+                      <td class="text-muted">Saldo por cobrar de clientes</td>
+                      <td class="text-end fw-bold text-warning" id="compPorCobrar">$0</td>
+                    </tr>
+                  </tbody>
                 </table>
+                <div id="compResumenTexto" class="small p-2 rounded bg-light border"></div>
               </div>
             </div>
           </div>
@@ -644,6 +1185,6 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261203v2"></script>
+<script src="app.js?v=20261204v4"></script>
 </body>
 </html>
